@@ -1,135 +1,117 @@
 // hooks/useReportForm.ts
 import { useState } from 'react'
-import { sendReport } from '../services/reportService'
 
-const userTypes = [
-  { value: '', label: 'Selecciona tu perfil', disabled: true },
-  { value: 'student', label: '🎓 Estudiante' },
-  { value: 'teacher', label: '👨‍🏫 Docente' },
-  { value: 'admin', label: '👔 Administrativo' }
-]
+import { ReportSubmissionError, sendReport } from '../services/reportService'
+import {
+  validateReportInput,
+  type Coordinates,
+  type ReportFieldErrors
+} from '../lib/validators'
 
-const incidentTypes = [
-  { value: '', label: 'Selecciona el tipo de problema', disabled: true },
-  { value: 'waste', label: '🗑️ Residuos Sólidos' },
-  { value: 'bathroom', label: '🚽 Baños / Sanitarios' },
-  { value: 'lighting', label: '💡 Iluminación' },
-  { value: 'furniture', label: '🪑 Mobiliario Dañado' },
-  { value: 'other', label: '📌 Otros' }
-]
+interface ReportFormState {
+  userType: string
+  registerNumber: string
+  incidentType: string
+  description: string
+}
+
+const EMPTY_FORM: ReportFormState = {
+  userType: '',
+  registerNumber: '',
+  incidentType: '',
+  description: ''
+}
+
+const EMPTY_LOCATION: Coordinates = { lat: null, lon: null }
+
+export interface SubmitReportResult {
+  success: boolean
+  error?: string
+  fields?: ReportFieldErrors
+}
 
 export const useReportForm = () => {
-  const [formData, setFormData] = useState({
-    userType: '',
-    registerNumber: '',
-    incidentType: '',
-    description: ''
-  })
-  
-  const [location, setLocation] = useState<{ lat: number | null; lon: number | null }>({
-    lat: null,
-    lon: null
-  })
-  
+  const [formData, setFormData] = useState<ReportFormState>(EMPTY_FORM)
+  const [location, setLocation] = useState<Coordinates>(EMPTY_LOCATION)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
-  const updateFormData = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }))
+  const updateFormData = (field: keyof ReportFormState, value: string) => {
+    setFormData((previous) => ({ ...previous, [field]: value }))
   }
 
   const setLocationCoords = (lat: number, lon: number) => {
     setLocation({ lat, lon })
   }
 
-  // VALIDATE FORM - Retorna objeto con isValid y error
-  const validateForm = (photo: File | null): { isValid: boolean; error: string | null } => {
-    if (!formData.userType) {
-      return { isValid: false, error: 'Selecciona tu vínculo universitario' }
-    }
-    
-    if (!formData.registerNumber) {
-      return { isValid: false, error: 'Ingresa tu número de registro' }
-    }
-    
-    if (!formData.incidentType) {
-      return { isValid: false, error: 'Selecciona el tipo de incidente' }
-    }
-    
-    if (!photo) {
-      return { isValid: false, error: 'Debes tomar una fotografía' }
-    }
-    
-    if (!location.lat || !location.lon) {
-      return { isValid: false, error: 'Debes permitir la ubicación' }
-    }
-    
-    return { isValid: true, error: null }
-  }
+  /**
+   * Validates and submits in one place, using the same validator the API route
+   * runs. There is no longer a second, unreachable `validateForm` duplicate.
+   */
+  const submitReport = async (photo: File | null): Promise<SubmitReportResult> => {
+    const validation = validateReportInput({
+      userType: formData.userType,
+      registerNumber: formData.registerNumber,
+      incidentType: formData.incidentType,
+      description: formData.description,
+      coordinates: location,
+      hasPhoto: photo !== null
+    })
 
-  // SUBMIT REPORT - Retorna objeto con success y error
-  const submitReport = async (photo: File | null): Promise<{ success: boolean; error?: string }> => {
+    if (!validation.isValid || !photo) {
+      const firstError = (Object.values(validation.errors).find((message) => message !== '') ??
+        'Revisa los datos del reporte') as string
+      return { success: false, error: firstError, fields: validation.errors }
+    }
+
     setIsSubmitting(true)
-    
+
     try {
-      await sendReport({
-        userType: formData.userType,
-        registerNumber: formData.registerNumber,
-        incidentType: formData.incidentType,
-        description: formData.description,
-        latitude: location.lat,
-        longitude: location.lon
-      }, photo)
-      
+      await sendReport(
+        {
+          userType: formData.userType,
+          registerNumber: formData.registerNumber.trim(),
+          incidentType: formData.incidentType,
+          description: formData.description.trim(),
+          // Safe: validateReportInput already rejected null coordinates.
+          latitude: location.lat as number,
+          longitude: location.lon as number
+        },
+        photo
+      )
+
       setSubmitted(true)
-      
-      // Resetear formulario
-      setFormData({
-        userType: '',
-        registerNumber: '',
-        incidentType: '',
-        description: ''
-      })
-      setLocation({ lat: null, lon: null })
-      
+      setFormData(EMPTY_FORM)
+      setLocation(EMPTY_LOCATION)
       setTimeout(() => setSubmitted(false), 3000)
-      
+
       return { success: true }
-      
-    } catch (err) {
-      const errorMsg = 'Error al enviar el reporte. Intenta nuevamente.'
-      return { success: false, error: errorMsg }
+    } catch (error) {
+      if (error instanceof ReportSubmissionError) {
+        return { success: false, error: error.message, fields: error.fields }
+      }
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Error al enviar el reporte'
+      }
     } finally {
       setIsSubmitting(false)
     }
   }
 
   const resetForm = () => {
-    setFormData({
-      userType: '',
-      registerNumber: '',
-      incidentType: '',
-      description: ''
-    })
-    setLocation({ lat: null, lon: null })
+    setFormData(EMPTY_FORM)
+    setLocation(EMPTY_LOCATION)
     setSubmitted(false)
   }
 
   return {
-    // Datos
     formData,
     location,
     isSubmitting,
     submitted,
-    
-    // Opciones
-    userTypes,
-    incidentTypes,
-    
-    // Acciones
     updateFormData,
     setLocationCoords,
-    validateForm,
     submitReport,
     resetForm
   }

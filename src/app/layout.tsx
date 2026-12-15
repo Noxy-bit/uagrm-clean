@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { Toaster } from 'react-hot-toast'
 
@@ -7,7 +7,6 @@ export const metadata: Metadata = {
   description: 'Plataforma tecnológica para el cuidado y limpieza del campus universitario. Reporta incidentes en tiempo real.',
   keywords: 'UAGRM, campus limpio, sostenibilidad, reporte de limpieza',
   authors: [{ name: 'Universidad Gabriel René Moreno' }],
-  viewport: 'width=device-width, initial-scale=1.0',
   robots: 'index, follow',
   openGraph: {
     title: 'Campus Limpio UAGRM',
@@ -15,6 +14,13 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'es_BO',
   },
+}
+
+// Next.js 16 requires viewport to live in its own export; keeping it inside
+// `metadata` triggers a deprecation warning on every build.
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
 }
 
 export default function RootLayout({

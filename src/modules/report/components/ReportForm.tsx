@@ -1,22 +1,25 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import toast from 'react-hot-toast'
 
 import { LocationBadge } from './LocationBadge'
 import { PermissionModal } from './PermissionModal'
 import { useReportForm } from '../hooks/useReportForm'
 import { usePermissionFlow } from '../hooks/usePermissionFlow'
+import { INCIDENT_TYPES, USER_TYPES } from '../lib/catalogs'
+import {
+  EMPTY_FIELD_ERRORS,
+  REGISTER_NUMBER_LENGTH,
+  DESCRIPTION_MAX_LENGTH,
+  sanitizeRegisterNumber,
+  type ReportFieldErrors
+} from '../lib/validators'
+import { formatBytes } from '../lib/compressImage'
 
 export default function ReportForm() {
   // Estado para errores de campos
-  const [fieldErrors, setFieldErrors] = useState({
-    userType: '',
-    registerNumber: '',
-    incidentType: '',
-    photo: '',
-    location: ''
-  })
+  const [fieldErrors, setFieldErrors] = useState<ReportFieldErrors>(EMPTY_FIELD_ERRORS)
 
   // Hooks
   const {
@@ -24,8 +27,6 @@ export default function ReportForm() {
     location,
     isSubmitting,
     submitted,
-    userTypes,
-    incidentTypes,
     updateFormData,
     setLocationCoords,
     submitReport
@@ -35,6 +36,7 @@ export default function ReportForm() {
     showModal,
     modalStep,
     photo,
+    photoMeta,
     photoPreview,
     videoRef,
     canvasRef,
@@ -45,69 +47,16 @@ export default function ReportForm() {
   } = usePermissionFlow()
 
   // Limpiar error de un campo específico
-  const clearFieldError = (field: string) => {
+  const clearFieldError = (field: keyof ReportFieldErrors) => {
     setFieldErrors(prev => ({ ...prev, [field]: '' }))
   }
 
-  // Validar todos los campos al enviar
-  const validateAllFields = (): boolean => {
-    let isValid = true
-    const newErrors = {
-      userType: '',
-      registerNumber: '',
-      incidentType: '',
-      photo: '',
-      location: ''
-    }
-
-    // Validar Vínculo Universitario
-    if (!formData.userType) {
-      newErrors.userType = 'Selecciona tu vínculo universitario'
-      isValid = false
-    }
-
-    // Validar Nro. Registro (solo números)
-    if (!formData.registerNumber) {
-      newErrors.registerNumber = 'Ingresa tu número de registro'
-      isValid = false
-    } else if (!/^\d+$/.test(formData.registerNumber)) {
-      newErrors.registerNumber = 'El número de registro debe contener solo dígitos'
-      isValid = false
-    } else if (formData.registerNumber.length < 6) {
-      newErrors.registerNumber = 'El número de registro debe tener al menos 6 dígitos'
-      isValid = false
-    }
-
-    // Validar Tipo de Incidente
-    if (!formData.incidentType) {
-      newErrors.incidentType = 'Selecciona el tipo de incidente'
-      isValid = false
-    }
-
-    // Validar Foto
-    if (!photo) {
-      newErrors.photo = 'Debes tomar una fotografía del área afectada'
-      isValid = false
-    }
-
-    // Validar Ubicación
-    if (!location.lat || !location.lon) {
-      newErrors.location = 'Debes permitir el acceso a tu ubicación'
-      isValid = false
-    }
-
-    setFieldErrors(newErrors)
-    return isValid
-  }
-
-  // Limpiar al desmontar
-  useEffect(() => {
-    return () => {
-      if (photoPreview) {
-        URL.revokeObjectURL(photoPreview)
-      }
-    }
-  }, [photoPreview])
+  // La validación vive en lib/validators.ts y la ejecuta submitReport(),
+  // que es la misma función que corre el Route Handler. Ya no hay una copia
+  // local que pueda desincronizarse.
+  //
+  // El ciclo de vida del preview lo administra useCamera (revoca la URL anterior
+  // al reemplazarla y al resetear), así que aquí no se duplica.
 
   // Manejar inicio de flujo de permisos
   const handleStartFlow = async () => {
@@ -132,45 +81,40 @@ export default function ReportForm() {
         clearFieldError('photo')
         toast.success('📸 Foto capturada correctamente')
       }
-    } catch (err) {
-      setFieldErrors(prev => ({ ...prev, photo: 'Error al capturar la foto' }))
-      toast.error('Error al capturar la foto')
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Error al capturar la foto'
+      setFieldErrors(prev => ({ ...prev, photo: message }))
+      toast.error(message)
     }
   }
 
   // Manejar envío del formulario
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
-    // Validar todos los campos
-    if (!validateAllFields()) {
-      toast.error('Completa todos los campos requeridos')
-      return
-    }
-    
-    // Enviar reporte
+
+    if (isSubmitting) return
+
+    // submitReport() valida con la MISMA función que ejecuta el servidor y
+    // devuelve los errores indexados por campo.
     const result = await submitReport(photo)
-    
+
     if (result.success) {
       toast.success('✅ ¡Reporte enviado exitosamente! El personal de limpieza lo atenderá')
       resetCamera()
-      // Limpiar errores después de enviar
-      setFieldErrors({
-        userType: '',
-        registerNumber: '',
-        incidentType: '',
-        photo: '',
-        location: ''
-      })
-    } else if (result.error) {
-      toast.error(result.error)
+      setFieldErrors(EMPTY_FIELD_ERRORS)
+      return
     }
+
+    if (result.fields) {
+      setFieldErrors(result.fields)
+    }
+
+    toast.error(result.error ?? 'No se pudo enviar el reporte')
   }
 
-  // Manejar cambio en el número de registro (solo números)
+  // Manejar cambio en el número de registro (9 dígitos exactos)
   const handleRegisterNumberChange = (value: string) => {
-    const numbersOnly = value.replace(/[^0-9]/g, '')
-    updateFormData('registerNumber', numbersOnly)
+    updateFormData('registerNumber', sanitizeRegisterNumber(value))
     clearFieldError('registerNumber')
   }
 
@@ -213,7 +157,7 @@ export default function ReportForm() {
                   }}
                 >
                   <option value="">Selecciona tu perfil</option>
-                  {userTypes.filter(opt => !opt.disabled).map(opt => (
+                  {USER_TYPES.filter(opt => !opt.disabled).map(opt => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>
@@ -241,6 +185,7 @@ export default function ReportForm() {
                       : 'border border-gray-200 bg-white focus:border-primary'
                   }`}
                   placeholder="Ej. 219000000"
+                  maxLength={REGISTER_NUMBER_LENGTH}
                   value={formData.registerNumber}
                   onChange={(e) => handleRegisterNumberChange(e.target.value)}
                 />
@@ -270,7 +215,7 @@ export default function ReportForm() {
                 }}
               >
                 <option value="">Selecciona el tipo de problema</option>
-                {incidentTypes.filter(opt => !opt.disabled).map(opt => (
+                {INCIDENT_TYPES.filter(opt => !opt.disabled).map(opt => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>
@@ -335,6 +280,15 @@ export default function ReportForm() {
               )}
 
               <LocationBadge lat={location.lat} lon={location.lon} />
+
+              {photoMeta && (
+                <p className="text-[11px] text-gray-500 mt-2">
+                  Foto optimizada · {formatBytes(photoMeta.bytes)}
+                  {photoMeta.originalBytes > photoMeta.bytes
+                    ? ` (original ${formatBytes(photoMeta.originalBytes)})`
+                    : ''}
+                </p>
+              )}
             </div>
 
             {/* Observaciones */}
@@ -345,6 +299,7 @@ export default function ReportForm() {
               <textarea
                 className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all min-h-[100px] resize-none"
                 placeholder="Describe brevemente la situación..."
+                maxLength={DESCRIPTION_MAX_LENGTH}
                 value={formData.description}
                 onChange={(e) => updateFormData('description', e.target.value)}
               />

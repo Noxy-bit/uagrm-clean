@@ -16,13 +16,15 @@ export const usePermissionFlow = () => {
 
   const {
     photo,
+    photoMeta,
     photoPreview,
     videoRef,
     canvasRef,
     startCamera,
     takePhoto,
     stopCameraStream,
-    resetPhoto
+    resetPhoto,
+    isCompressing
   } = useCamera()
 
   const startFlow = async (
@@ -160,7 +162,9 @@ export const usePermissionFlow = () => {
 
     // Cámara
     photo,
+    photoMeta,
     photoPreview,
+    isCompressing,
     videoRef,
     canvasRef,
 

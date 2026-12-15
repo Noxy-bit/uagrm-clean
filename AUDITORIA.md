@@ -566,7 +566,27 @@ La ruta ya escribe contra este contrato; sin él, el `POST` devolverá `502 DATA
 - Tabla `reports` con: `id uuid pk`, `user_type text`, `register_number text`, `incident_type text`, `description text null`, `latitude double precision`, `longitude double precision`, `photo_path text`, `photo_mime_type text`, `photo_size_bytes int`, `status text default 'pending'`, `created_at timestamptz default now()`.
 - RLS activo con lectura restringida por rol (Fase 2).
 
-### 6.6 Notas y deudas que quedan abiertas
+### 6.6 Fase 1 — Persistencia en Supabase (entregable y checklist)
+
+Esquema versionado en `supabase/schema.sql` (idempotente): tabla `public.reports` con el contrato de §6.5 y `CHECK` alineados a `catalogs.ts`, `validators.ts` y `compressImage.ts`; bucket privado `reports` de 2 MiB (`image/jpeg`, `image/png`, `image/webp`) solo para `service_role`; RLS activo sin políticas para `anon`/`authenticated` hasta la Fase 2.
+
+**Verificación local**
+
+- [ ] Crear un proyecto Supabase Free y ejecutar `supabase/schema.sql` completo en **SQL Editor**.
+- [ ] Crear `.env.local` (no se versiona) con `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY`. La service-role key va **sin** prefijo `NEXT_PUBLIC_`.
+- [ ] `npm run build && npm run start` y `curl -i http://localhost:3000/api/health` → `200` con `"database":"ok"`.
+- [ ] Enviar un `POST` multipart válido a `/api/reports` (registro de 9 dígitos + imagen) → `201` con `reportId` y `photoPath`.
+- [ ] Confirmar en Supabase la fila en `public.reports` con `status = 'pending'` y el objeto en `<YYYY-MM>/<reportId>.<ext>` dentro del bucket privado `reports`, sin URL pública.
+- [ ] Comprobar que `git status` no muestra `.env.local` ni `.atl/`.
+
+**Despliegue en Vercel**
+
+- [ ] Cargar las variables de §6.4 en **Project Settings → Environment Variables** (Production, Preview, Development) y marcar las sensibles como *Sensitive*.
+- [ ] Tras el deploy, verificar que `SUPABASE_SERVICE_ROLE_KEY` no aparece en el bundle cliente y que `GET https://<app>.vercel.app/api/health` responde `200` con `"database":"ok"`.
+- [ ] Enviar un reporte desde un móvil real (cámara + GPS) y confirmar la fila y el objeto con el mismo `reportId`.
+- [ ] Configurar la *repository variable* `APP_URL` en GitHub Actions (§6.4) y ejecutar manualmente `supabase-keepalive.yml`: debe terminar en verde con `200`.
+
+### 6.7 Notas y deudas que quedan abiertas
 
 1. **`.gitignore` línea 34 (`.env*`) también ignora `.env.example`.** Verificado con `git check-ignore`. Si se quiere versionar la plantilla, hay que agregar `!.env.example`.
 2. **El warning de lockfiles en el build es del entorno**, no del repo: existe `/home/noxy/package-lock.json` fuera del proyecto. En Vercel no aparece.

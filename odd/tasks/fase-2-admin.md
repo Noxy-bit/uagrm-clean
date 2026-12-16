@@ -42,7 +42,7 @@ Extender `supabase/schema.sql` de forma idempotente:
 |----|------|-------|--------|----------|
 | T1 | S1 | inline | done | `supabase/schema.sql` aplicado 2x (idempotente) + 5 grupos de pruebas SQL en Postgres 17 real vía Docker; ver L3 |
 | T2 | S2 | inline | done | `proxy.ts` + `@supabase/ssr` + `/login` + `/auth/callback` + guard `getAdminSession`; build y smoke HTTP reales; ver L4 |
-| T3 | S3 | inline | pending | — |
+| T3 | S3 | inline | done | 4 rutas `/api/admin/**` + libs; `tsc` limpio, build verde y 46 checks E2E reales contra `next start` + mock wire-protocol; ver L5 |
 | T4 | S4 | inline | pending | — |
 | T5 | S5 | inline | pending | — |
 
@@ -104,3 +104,18 @@ Vamos a implementar la Fase 2 (Panel de Administración con acceso por Gmail y z
   - `GET /auth/callback` sin `code` → 307 `/login?error=callback`.
   - `GET /auth/signout` → 405; `POST` → 303 `/login`.
 - Limitación: el flujo real de Google (consentimiento, intercambio PKCE y rechazo de correo no autorizado) requiere un proyecto Supabase con Google habilitado; se documenta el paso a paso en AUDITORIA.md (T5) y queda como prueba manual pendiente.
+
+### L5 — T3 evidence (2026-12-16)
+
+- Archivos: `src/app/api/admin/reports/route.ts`, `src/app/api/admin/reports/[id]/route.ts`, `src/app/api/admin/reports/[id]/photo/route.ts`, `src/app/api/admin/users/route.ts`; libs `src/modules/admin/lib/{validation,api,reports,scope}.ts` y ajuste de `auth.ts`.
+- `npx tsc --noEmit` sin errores. `npm run build` verde; las 4 rutas admin aparecen en el manifiesto (dinámicas).
+- 20 aserciones de lógica compilada (`/tmp/opencode/admin-lib/tests.js`, fuera del repo): sanitización de búsqueda, paginación, validadores, transiciones y reglas de rol.
+- E2E real: mock Node del wire-protocol de Supabase (Auth `/auth/v1/user`, PostgREST con `or/ilike`, count exacto, RPC de KPIs, Storage sign) en `:54321` + `npx next start -p 3001` con env. `node /tmp/opencode/api-tests.js` → **46/46 checks**:
+  - Gates: anónimo 401, sin fila admin 403 `UNAUTHORIZED`, inactivo 403 `INACTIVE`.
+  - Listado: alcance por facultad (3 FICCT), `OUT_OF_SCOPE` 403, superadmin 6, paginación, búsqueda por ticket y saneo de sintaxis PostgREST (`a b c`), `Cache-Control: no-store`.
+  - PATCH: operador no resuelve (403), operador mueve a `in_review`, fuera de alcance 403, nota requerida 400, `resolved_at` derivado, transiciones inválidas 409, reapertura, reasignación por alcance/rol, campos desconocidos 400, nota vacía limpia columna, 404.
+  - Foto: 403 fuera de alcance, Signed URL propia y para no clasificados (superadmin).
+  - Usuarios: 403 no superadmin, listado, creación normalizada, duplicado 409, email/rol/facultad inválidos, bloqueo del último superadmin, campos desconocidos, 404, segundo superadmin y autodegradación con red alterna, pérdida de acceso inmediata.
+  - Páginas: `/admin` anónimo → login, admin renderiza panel, correo no autorizado con motivo, sesión autorizada salta el login.
+- Hallazgo corregido: el fixture del mock generaba `UAGRM-101` (3 chars, fuera del alfabeto real); se ajustó a códigos realistas de 4 chars (`UAGRM-2ACD`) para que la prueba de búsqueda valide el formato del contrato. No era defecto del producto.
+- Limitación: el mock valida el contrato HTTP/REST de la app, no Postgres/RLS reales (ya cubiertos en T1). El flujo Google real sigue pendiente de un proyecto Supabase (T5).

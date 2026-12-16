@@ -1,0 +1,263 @@
+// app/api/admin/reports/[id]/route.ts
+// PATCH /api/admin/reports/[id]
+//
+// Updates status, resolution note, campus zone and (when the role allows it)
+// the faculty assignment. Role rules:
+//   * every admin role may triage (in_review / needs_triage / pending)
+//   * only `superadmin` / `autoridad` may resolve or reject, and both require a
+//     resolution note
+//   * only `superadmin` may assign any faculty; a scoped `autoridad` may only
+//     assign its own faculty; `operador` cannot reassign faculties
+
+import type { NextRequest } from 'next/server'
+import { adminError, adminJson, guardAdminApi } from '@/modules/admin/lib/api'
+import { canAccessFaculty, hasGlobalScope } from '@/modules/admin/lib/auth'
+import {
+  canResolveReports,
+  statusLabel,
+  statusRequiresResolutionNote
+} from '@/modules/admin/lib/catalogs'
+import {
+  mapReportRow,
+  REPORT_SELECT_COLUMNS
+} from '@/modules/admin/lib/reports'
+import {
+  FACULTY_CODE_PATTERN,
+  isTransitionAllowed,
+  isValidReportStatus,
+  isValidUuid,
+  normalizeResolutionNote,
+  normalizeZone
+} from '@/modules/admin/lib/validation'
+import { getSupabaseAdmin, REPORTS_TABLE } from '@/modules/report/lib/supabaseAdmin'
+
+export const dynamic = 'force-dynamic'
+export const runtime = 'nodejs'
+
+const ALLOWED_KEYS = new Set([
+  'status',
+  'resolution_note',
+  'campus_zone',
+  'faculty_code'
+])
+
+interface ExistingReport {
+  id: string
+  status: string
+  faculty_code: string | null
+  resolution_note: string | null
+}
+
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const guard = await guardAdminApi()
+  if (!guard.ok) return guard.response
+  const { admin } = guard
+
+  const { id } = await params
+  if (!isValidUuid(id)) {
+    return adminError(400, 'INVALID_ID', 'El identificador del reporte no es válido.')
+  }
+
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    return adminError(400, 'INVALID_BODY', 'El cuerpo de la petición no es JSON válido.')
+  }
+
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    return adminError(400, 'INVALID_BODY', 'El cuerpo de la petición no es válido.')
+  }
+
+  const input = body as Record<string, unknown>
+  const unknownKeys = Object.keys(input).filter((key) => !ALLOWED_KEYS.has(key))
+  if (unknownKeys.length > 0) {
+    return adminError(
+      400,
+      'INVALID_FIELDS',
+      `Campos no permitidos: ${unknownKeys.join(', ')}.`
+    )
+  }
+
+  const supabase = getSupabaseAdmin()
+  if (!supabase) {
+    return adminError(
+      503,
+      'NOT_CONFIGURED',
+      'Supabase no está configurado en el servidor.'
+    )
+  }
+
+  const { data: existingRow, error: readError } = await supabase
+    .from(REPORTS_TABLE)
+    .select('id, status, faculty_code, resolution_note')
+    .eq('id', id)
+    .maybeSingle()
+
+  if (readError) {
+    console.error('[admin/reports/:id] read failed:', readError.message)
+    return adminError(502, 'DATABASE_FAILED', 'No se pudo leer el reporte.')
+  }
+
+  if (!existingRow) {
+    return adminError(404, 'NOT_FOUND', 'El reporte no existe.')
+  }
+
+  const existing = existingRow as ExistingReport
+
+  if (!canAccessFaculty(admin, existing.faculty_code)) {
+    return adminError(403, 'OUT_OF_SCOPE', 'Ese reporte está fuera de tu alcance.')
+  }
+
+  const update: Record<string, unknown> = {}
+
+  if ('status' in input) {
+    const status = input.status
+    if (typeof status !== 'string' || !isValidReportStatus(status)) {
+      return adminError(400, 'INVALID_STATUS', 'El estado no es válido.')
+    }
+
+    if (status !== existing.status && !isTransitionAllowed(existing.status, status)) {
+      return adminError(
+        409,
+        'INVALID_TRANSITION',
+        `No se puede pasar de "${statusLabel(existing.status)}" a "${statusLabel(status)}".`
+      )
+    }
+
+    if (statusRequiresResolutionNote(status)) {
+      if (!canResolveReports(admin.role)) {
+        return adminError(
+          403,
+          'FORBIDDEN',
+          'Tu rol no puede resolver ni rechazar reportes.'
+        )
+      }
+
+      const noteFromInput =
+        typeof input.resolution_note === 'string'
+          ? input.resolution_note.trim()
+          : ''
+      const noteFromRow = (existing.resolution_note ?? '').trim()
+
+      if (!noteFromInput && !noteFromRow) {
+        return adminError(
+          400,
+          'NOTE_REQUIRED',
+          'Para resolver o rechazar un reporte debes registrar una nota de resolución.'
+        )
+      }
+    }
+
+    update.status = status
+  }
+
+  if ('resolution_note' in input) {
+    const note = normalizeResolutionNote(input.resolution_note)
+    if (note === undefined) {
+      return adminError(
+        400,
+        'INVALID_NOTE',
+        'La nota de resolución debe tener como máximo 1000 caracteres.'
+      )
+    }
+    update.resolution_note = note
+  }
+
+  if ('campus_zone' in input) {
+    const zone = normalizeZone(input.campus_zone)
+    if (zone === undefined) {
+      return adminError(
+        400,
+        'INVALID_ZONE',
+        'La zona debe tener entre 1 y 80 caracteres.'
+      )
+    }
+    update.campus_zone = zone
+  }
+
+  if ('faculty_code' in input) {
+    const raw = input.faculty_code
+
+    if (raw === null) {
+      if (admin.role !== 'superadmin') {
+        return adminError(
+          403,
+          'FORBIDDEN',
+          'Solo un superadministrador puede quitar la facultad a un reporte.'
+        )
+      }
+      update.faculty_code = null
+    } else if (typeof raw === 'string') {
+      const code = raw.trim().toUpperCase()
+
+      if (!FACULTY_CODE_PATTERN.test(code)) {
+        return adminError(400, 'INVALID_FACULTY', 'El código de facultad no es válido.')
+      }
+
+      if (admin.role !== 'superadmin') {
+        const scope = admin.faculty_scope
+        if (
+          hasGlobalScope(admin) ||
+          scope === null ||
+          scope === 'ALL' ||
+          scope !== code
+        ) {
+          return adminError(
+            403,
+            'FORBIDDEN',
+            'Solo puedes asignar tu propia facultad.'
+          )
+        }
+      }
+
+      const { data: faculty, error: facultyError } = await supabase
+        .from('faculties')
+        .select('code')
+        .eq('code', code)
+        .eq('is_active', true)
+        .maybeSingle()
+
+      if (facultyError) {
+        console.error('[admin/reports/:id] faculty lookup failed:', facultyError.message)
+        return adminError(502, 'DATABASE_FAILED', 'No se pudo validar la facultad.')
+      }
+
+      if (!faculty) {
+        return adminError(
+          400,
+          'UNKNOWN_FACULTY',
+          'La facultad indicada no existe o está inactiva.'
+        )
+      }
+
+      update.faculty_code = code
+    } else {
+      return adminError(400, 'INVALID_FACULTY', 'El código de facultad no es válido.')
+    }
+  }
+
+  if (Object.keys(update).length === 0) {
+    return adminError(400, 'EMPTY_UPDATE', 'No hay cambios para aplicar.')
+  }
+
+  const { data: updatedRow, error: updateError } = await supabase
+    .from(REPORTS_TABLE)
+    .update(update)
+    .eq('id', id)
+    .select(REPORT_SELECT_COLUMNS)
+    .single()
+
+  if (updateError) {
+    console.error('[admin/reports/:id] update failed:', updateError.message)
+    return adminError(502, 'DATABASE_FAILED', 'No se pudo actualizar el reporte.')
+  }
+
+  return adminJson({
+    success: true,
+    report: mapReportRow(updatedRow as Record<string, unknown>)
+  })
+}

@@ -110,21 +110,4 @@ export async function requireAdminPage(): Promise<AdminUser> {
 }
 
 /** `superadmin` or a global faculty scope (`null` / `'ALL'`) sees everything. */
-export const hasGlobalScope = (
-  admin: Pick<AdminUser, 'role' | 'faculty_scope'>
-): boolean =>
-  admin.role === 'superadmin' ||
-  admin.faculty_scope === null ||
-  admin.faculty_scope === 'ALL'
-
-/**
- * Defense in depth on top of the `reports_admin_select` RLS policy: a scoped
- * authority can only reach reports of its own faculty. Unclassified reports
- * (faculty_code null) are visible only to global scopes.
- */
-export const canAccessFaculty = (
-  admin: Pick<AdminUser, 'role' | 'faculty_scope'>,
-  facultyCode: string | null
-): boolean =>
-  hasGlobalScope(admin) ||
-  (facultyCode !== null && facultyCode === admin.faculty_scope)
+export { canAccessFaculty, hasGlobalScope } from './scope'

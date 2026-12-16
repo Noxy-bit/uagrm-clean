@@ -5,7 +5,8 @@
 import {
   ALLOWED_ADMIN_ROLES,
   ALLOWED_REPORT_STATUSES,
-  STATUS_TRANSITIONS
+  STATUS_TRANSITIONS,
+  statusRequiresResolutionNote
 } from './catalogs'
 
 export const UUID_PATTERN =
@@ -36,6 +37,14 @@ export const isValidReportStatus = (value: string): boolean =>
 
 export const isTransitionAllowed = (from: string, to: string): boolean =>
   (STATUS_TRANSITIONS[from] ?? []).includes(to)
+
+/** Closed reports must never end up with an empty resolution audit note. */
+export const hasRequiredResolutionNote = (
+  status: string,
+  note: string | null | undefined
+): boolean =>
+  !statusRequiresResolutionNote(status) ||
+  (typeof note === 'string' && note.trim().length > 0)
 
 /**
  * Strips everything that could alter a PostgREST `or()` filter and caps the
@@ -80,8 +89,8 @@ export const normalizeZone = (value: unknown): string | null | undefined => {
   if (value === null) return null
   if (typeof value !== 'string') return undefined
   const zone = value.trim()
-  if (zone === '' || zone.length > ZONE_MAX_LENGTH) return undefined
-  return zone
+  if (zone.length > ZONE_MAX_LENGTH) return undefined
+  return zone === '' ? null : zone
 }
 
 /** Trims an optional full name. Returns `undefined` when invalid. */

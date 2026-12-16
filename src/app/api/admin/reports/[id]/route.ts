@@ -11,7 +11,11 @@
 
 import type { NextRequest } from 'next/server'
 import { adminError, adminJson, guardAdminApi } from '@/modules/admin/lib/api'
-import { canAccessFaculty, hasGlobalScope } from '@/modules/admin/lib/auth'
+import { canAccessFaculty } from '@/modules/admin/lib/auth'
+import {
+  canAssignFaculty,
+  canClearFacultyAssignment
+} from '@/modules/admin/lib/scope'
 import {
   canResolveReports,
   statusLabel,
@@ -23,6 +27,7 @@ import {
 } from '@/modules/admin/lib/reports'
 import {
   FACULTY_CODE_PATTERN,
+  hasRequiredResolutionNote,
   isTransitionAllowed,
   isValidReportStatus,
   isValidUuid,
@@ -128,28 +133,12 @@ export async function PATCH(
       )
     }
 
-    if (statusRequiresResolutionNote(status)) {
-      if (!canResolveReports(admin.role)) {
-        return adminError(
-          403,
-          'FORBIDDEN',
-          'Tu rol no puede resolver ni rechazar reportes.'
-        )
-      }
-
-      const noteFromInput =
-        typeof input.resolution_note === 'string'
-          ? input.resolution_note.trim()
-          : ''
-      const noteFromRow = (existing.resolution_note ?? '').trim()
-
-      if (!noteFromInput && !noteFromRow) {
-        return adminError(
-          400,
-          'NOTE_REQUIRED',
-          'Para resolver o rechazar un reporte debes registrar una nota de resolución.'
-        )
-      }
+    if (statusRequiresResolutionNote(status) && !canResolveReports(admin.role)) {
+      return adminError(
+        403,
+        'FORBIDDEN',
+        'Tu rol no puede resolver ni rechazar reportes.'
+      )
     }
 
     update.status = status
@@ -173,7 +162,7 @@ export async function PATCH(
       return adminError(
         400,
         'INVALID_ZONE',
-        'La zona debe tener entre 1 y 80 caracteres.'
+        'La zona debe tener como máximo 80 caracteres.'
       )
     }
     update.campus_zone = zone
@@ -183,7 +172,7 @@ export async function PATCH(
     const raw = input.faculty_code
 
     if (raw === null) {
-      if (admin.role !== 'superadmin') {
+      if (!canClearFacultyAssignment(admin)) {
         return adminError(
           403,
           'FORBIDDEN',
@@ -198,20 +187,14 @@ export async function PATCH(
         return adminError(400, 'INVALID_FACULTY', 'El código de facultad no es válido.')
       }
 
-      if (admin.role !== 'superadmin') {
-        const scope = admin.faculty_scope
-        if (
-          hasGlobalScope(admin) ||
-          scope === null ||
-          scope === 'ALL' ||
-          scope !== code
-        ) {
-          return adminError(
-            403,
-            'FORBIDDEN',
-            'Solo puedes asignar tu propia facultad.'
-          )
-        }
+      if (!canAssignFaculty(admin, code)) {
+        return adminError(
+          403,
+          'FORBIDDEN',
+          admin.role === 'operador'
+            ? 'Tu rol no puede reasignar la facultad de un reporte.'
+            : 'Solo puedes asignar tu propia facultad.'
+        )
       }
 
       const { data: faculty, error: facultyError } = await supabase
@@ -242,6 +225,21 @@ export async function PATCH(
 
   if (Object.keys(update).length === 0) {
     return adminError(400, 'EMPTY_UPDATE', 'No hay cambios para aplicar.')
+  }
+
+  const resultingStatus =
+    typeof update.status === 'string' ? update.status : existing.status
+  const resultingNote =
+    'resolution_note' in update
+      ? (update.resolution_note as string | null)
+      : existing.resolution_note
+
+  if (!hasRequiredResolutionNote(resultingStatus, resultingNote)) {
+    return adminError(
+      400,
+      'NOTE_REQUIRED',
+      'Un reporte resuelto o rechazado debe conservar una nota de resolución.'
+    )
   }
 
   const { data: updatedRow, error: updateError } = await supabase

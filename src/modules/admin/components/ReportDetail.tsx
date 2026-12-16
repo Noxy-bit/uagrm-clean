@@ -11,7 +11,10 @@ import {
   statusLabel,
   statusRequiresResolutionNote
 } from '@/modules/admin/lib/catalogs'
-import { hasGlobalScope } from '@/modules/admin/lib/scope'
+import {
+  canManageFacultyAssignments,
+  hasGlobalScope
+} from '@/modules/admin/lib/scope'
 import type { AdminReport } from '@/modules/admin/lib/reports'
 import {
   adminFetch,
@@ -105,9 +108,7 @@ export function ReportDetail({
     return []
   }, [admin, faculties])
 
-  const canManageFaculty =
-    admin.role === 'superadmin' ||
-    (!global && admin.faculty_scope !== null && admin.faculty_scope !== 'ALL')
+  const canManageFaculty = canManageFacultyAssignments(admin)
 
   const handleSave = async () => {
     setError(null)

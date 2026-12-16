@@ -71,6 +71,9 @@ export async function adminFetch<T>(
 
   if (!response.ok || payload?.success === false) {
     if (response.status === 401) {
+      // This helper runs outside a component lifecycle; a hard navigation also
+      // drops stale in-memory admin state after the session expires.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign('/login?next=/admin')
     }
     throw new AdminApiError(

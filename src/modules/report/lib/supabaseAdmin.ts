@@ -3,10 +3,10 @@
 //
 // SECURITY: this module reads the service role key, which bypasses Row Level
 // Security. It must only be imported from Route Handlers or other server code.
-// The guard below turns an accidental client import into a loud runtime error
-// instead of a silent key leak. (We avoid the `server-only` package so we do not
-// pull in a new dependency.)
+// `server-only` makes an accidental client import fail at build time; the guard
+// below remains as a runtime defense in non-Next execution contexts.
 
+import 'server-only'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 if (typeof window !== 'undefined') {

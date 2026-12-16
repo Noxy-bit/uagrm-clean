@@ -5,6 +5,7 @@
 // is not configured it returns `null`: callers must fail loudly (503), never
 // silently treat the request as authorized.
 
+import 'server-only'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { resolvePublicSupabaseConfig } from './publicEnv'

@@ -1,9 +1,10 @@
 'use client'
 
 // modules/admin/components/ReportsView.tsx
-// Report inbox: server-side filters, pagination and the evidence/status modal.
+// Report inbox: server-side filters, pagination, Leaflet map view and modal.
 
 import { useEffect, useMemo, useState } from 'react'
+import { List, Map as MapIcon, MapPin, RefreshCw, Search } from 'lucide-react'
 import { REPORT_STATUS_OPTIONS } from '@/modules/admin/lib/catalogs'
 import { hasGlobalScope } from '@/modules/admin/lib/scope'
 import { INCIDENT_TYPES } from '@/modules/report/lib/catalogs'
@@ -17,6 +18,7 @@ import {
   type AdminStats,
   type FacultyOption
 } from '@/modules/admin/lib/ui'
+import { CampusMapCard } from './CampusMapCard'
 import { EmptyState, ErrorBanner, Spinner, StatusBadge } from './ui'
 import { ReportDetail } from './ReportDetail'
 
@@ -56,15 +58,16 @@ export function ReportsView({ admin, faculties }: ReportsViewProps) {
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS)
   const [qDraft, setQDraft] = useState('')
   const [page, setPage] = useState(1)
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list')
   const [data, setData] = useState<ReportsResponse | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [fetchedKey, setFetchedKey] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [refreshToken, setRefreshToken] = useState(0)
   const [selected, setSelected] = useState<AdminReport | null>(null)
 
   const global = hasGlobalScope(admin)
 
-  useEffect(() => {
+  const queryString = useMemo(() => {
     const params = new URLSearchParams()
     params.set('page', String(page))
     params.set('pageSize', String(PAGE_SIZE))
@@ -73,27 +76,33 @@ export function ReportsView({ admin, faculties }: ReportsViewProps) {
     if (filters.zone) params.set('zone', filters.zone)
     if (filters.faculty) params.set('faculty', filters.faculty)
     if (filters.q) params.set('q', filters.q)
+    return params.toString()
+  }, [filters, page])
 
+  const requestKey = `${queryString}#${refreshToken}`
+  const loading = fetchedKey !== requestKey
+
+  useEffect(() => {
     let cancelled = false
-    setLoading(true)
-    adminFetch<ReportsResponse>(`/api/admin/reports?${params.toString()}`)
+    adminFetch<ReportsResponse>(`/api/admin/reports?${queryString}`)
       .then((response) => {
         if (!cancelled) {
           setData(response)
           setError(null)
+          setFetchedKey(requestKey)
         }
       })
       .catch((cause) => {
-        if (!cancelled) setError(errorMessage(cause))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          setError(errorMessage(cause))
+          setFetchedKey(requestKey)
+        }
       })
 
     return () => {
       cancelled = true
     }
-  }, [filters, page, refreshToken])
+  }, [queryString, requestKey])
 
   const updateFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => {
     setPage(1)
@@ -126,27 +135,58 @@ export function ReportsView({ admin, faculties }: ReportsViewProps) {
   const reports = data?.reports ?? []
 
   return (
-    <section className="space-y-5">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+    <section className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="font-display text-2xl font-extrabold text-on-surface">
+          <h2 className="font-display text-2xl font-black text-on-surface">
             Bandeja de reportes
           </h2>
-          <p className="mt-1 text-sm text-on-surface-variant">
-            Evidencia fotográfica segura y flujo de estados del alcance asignado.
+          <p className="mt-0.5 text-sm text-on-surface-variant">
+            Evidencia fotográfica segura, geolocalización y flujo de estados.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setRefreshToken((token) => token + 1)}
-          disabled={loading}
-          className="inline-flex items-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-on-surface-variant transition-colors hover:border-primary/40 hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <span className={`material-symbols-outlined text-lg ${loading ? 'animate-spin' : ''}`}>
-            refresh
-          </span>
-          Actualizar
-        </button>
+
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                viewMode === 'list'
+                  ? 'bg-primary text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <List className="h-3.5 w-3.5" aria-hidden="true" />
+              Lista
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('map')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                viewMode === 'map'
+                  ? 'bg-primary text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              Mapa
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setRefreshToken((token) => token + 1)}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-on-surface-variant transition-colors hover:border-primary/40 hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            Actualizar
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -247,7 +287,7 @@ export function ReportsView({ admin, faculties }: ReportsViewProps) {
               aria-label="Buscar"
               className="rounded-xl bg-primary px-3 text-white transition-colors hover:bg-primary-dark"
             >
-              <span className="material-symbols-outlined text-lg">search</span>
+              <Search className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </form>
@@ -257,6 +297,12 @@ export function ReportsView({ admin, faculties }: ReportsViewProps) {
 
       {loading && reports.length === 0 ? (
         <Spinner label="Cargando reportes…" />
+      ) : viewMode === 'map' ? (
+        <CampusMapCard
+          reports={reports}
+          onSelectReport={setSelected}
+          heightClassName="h-[460px] xl:h-[540px]"
+        />
       ) : reports.length === 0 ? (
         <EmptyState message="No hay reportes que coincidan con los filtros." />
       ) : (
@@ -289,7 +335,7 @@ export function ReportsView({ admin, faculties }: ReportsViewProps) {
                     <td className="px-4 py-3 text-on-surface">
                       {report.faculty_code ?? '—'}
                     </td>
-                    <td className="max-w-40 truncate px-4 py-3 text-on-surface-variant">
+                    <td className="max-w-44 truncate px-4 py-3 text-on-surface-variant">
                       {report.campus_zone ?? '—'}
                     </td>
                     <td className="px-4 py-3">
@@ -333,7 +379,7 @@ export function ReportsView({ admin, faculties }: ReportsViewProps) {
                 </div>
                 {report.campus_zone && (
                   <p className="mt-2 inline-flex items-center gap-1 text-xs text-on-surface-variant">
-                    <span className="material-symbols-outlined text-sm">location_on</span>
+                    <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                     {report.campus_zone}
                   </p>
                 )}
@@ -377,6 +423,7 @@ export function ReportsView({ admin, faculties }: ReportsViewProps) {
 
       {selected && (
         <ReportDetail
+          key={selected.id}
           report={selected}
           admin={admin}
           faculties={faculties}

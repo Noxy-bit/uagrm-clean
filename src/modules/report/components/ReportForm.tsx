@@ -2,12 +2,23 @@
 
 import { useState } from 'react'
 import toast from 'react-hot-toast'
+import {
+  AlertCircle,
+  Building2,
+  Camera,
+  CheckCircle2,
+  MapPin,
+  RefreshCw,
+  Send,
+  ShieldCheck
+} from 'lucide-react'
 
 import { LocationBadge } from './LocationBadge'
 import { PermissionModal } from './PermissionModal'
 import { useReportForm } from '../hooks/useReportForm'
 import { usePermissionFlow } from '../hooks/usePermissionFlow'
 import { INCIDENT_TYPES, USER_TYPES } from '../lib/catalogs'
+import { UAGRM_CAMPUS_ZONES } from '../lib/campusZones'
 import {
   EMPTY_FIELD_ERRORS,
   REGISTER_NUMBER_LENGTH,
@@ -17,11 +28,12 @@ import {
 } from '../lib/validators'
 import { formatBytes } from '../lib/compressImage'
 
+const cleanOptionLabel = (label: string): string =>
+  label.replace(/^\p{Extended_Pictographic}+\s*/u, '')
+
 export default function ReportForm() {
-  // Estado para errores de campos
   const [fieldErrors, setFieldErrors] = useState<ReportFieldErrors>(EMPTY_FIELD_ERRORS)
 
-  // Hooks
   const {
     formData,
     location,
@@ -38,6 +50,7 @@ export default function ReportForm() {
     photo,
     photoMeta,
     photoPreview,
+    isCompressing,
     videoRef,
     canvasRef,
     startFlow,
@@ -46,60 +59,46 @@ export default function ReportForm() {
     reset: resetCamera
   } = usePermissionFlow()
 
-  // Limpiar error de un campo específico
   const clearFieldError = (field: keyof ReportFieldErrors) => {
-    setFieldErrors(prev => ({ ...prev, [field]: '' }))
+    setFieldErrors((prev) => ({ ...prev, [field]: '' }))
   }
 
-  // La validación vive en lib/validators.ts y la ejecuta submitReport(),
-  // que es la misma función que corre el Route Handler. Ya no hay una copia
-  // local que pueda desincronizarse.
-  //
-  // El ciclo de vida del preview lo administra useCamera (revoca la URL anterior
-  // al reemplazarla y al resetear), así que aquí no se duplica.
-
-  // Manejar inicio de flujo de permisos
   const handleStartFlow = async () => {
     try {
       await startFlow((coords) => {
         setLocationCoords(coords.lat, coords.lon)
         clearFieldError('location')
-        toast.success('📍 Ubicación registrada correctamente')
+        toast.success('Ubicación y módulo verificados')
       })
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : 'Error al obtener permisos'
-      setFieldErrors(prev => ({ ...prev, location: errorMsg }))
+      setFieldErrors((prev) => ({ ...prev, location: errorMsg }))
       toast.error(errorMsg)
     }
   }
 
-  // Manejar captura de foto
   const handleCapture = async () => {
     try {
       const file = await capturePhoto()
       if (file) {
         clearFieldError('photo')
-        toast.success('📸 Foto capturada correctamente')
+        toast.success('Fotografía optimizada y lista')
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Error al capturar la foto'
-      setFieldErrors(prev => ({ ...prev, photo: message }))
+      setFieldErrors((prev) => ({ ...prev, photo: message }))
       toast.error(message)
     }
   }
 
-  // Manejar envío del formulario
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-
     if (isSubmitting) return
 
-    // submitReport() valida con la MISMA función que ejecuta el servidor y
-    // devuelve los errores indexados por campo.
     const result = await submitReport(photo)
 
     if (result.success) {
-      toast.success('✅ ¡Reporte enviado exitosamente! El personal de limpieza lo atenderá')
+      toast.success('Reporte enviado. El equipo operativo ya puede atenderlo.')
       resetCamera()
       setFieldErrors(EMPTY_FIELD_ERRORS)
       return
@@ -112,7 +111,6 @@ export default function ReportForm() {
     toast.error(result.error ?? 'No se pudo enviar el reporte')
   }
 
-  // Manejar cambio en el número de registro (9 dígitos exactos)
   const handleRegisterNumberChange = (value: string) => {
     updateFormData('registerNumber', sanitizeRegisterNumber(value))
     clearFieldError('registerNumber')
@@ -120,185 +118,278 @@ export default function ReportForm() {
 
   return (
     <>
-      <section className="py-20 px-4 md:py-32 md:px-6" id="report-form">
-        <div className="max-w-3xl mx-auto">
+      <section className="py-16 px-4 sm:px-6 md:py-24" id="report-form">
+        <div className="mx-auto max-w-3xl">
           {/* Header */}
-          <div className="text-center mb-10">
-            <h3 className="text-3xl md:text-4xl font-black text-primary">Reporte Rápido</h3>
-            <p className="text-gray-500 mt-3">
-              Ayúdanos a mantener el campus impecable. Tu reporte será atendido en tiempo real.
+          <div className="mb-8 text-center md:mb-10">
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-white px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-primary shadow-xs">
+              <span className="h-1.5 w-1.5 rounded-full bg-secondary" />
+              Formulario Ciudadano · Sin Inicio de Sesión
+            </span>
+            <h2 className="mt-4 font-display text-3xl font-black tracking-tight text-primary md:text-4xl">
+              Reportar Incidente en el Campus
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-600 md:text-base">
+              Diseñado para completar con una mano desde tu celular en menos de un minuto.
             </p>
-            <div className="flex justify-center gap-2 mt-6">
-              <div className="w-12 h-1 rounded-full bg-primary/20" />
-              <div className="w-8 h-1 rounded-full bg-primary" />
-              <div className="w-2 h-1 rounded-full bg-secondary" />
-            </div>
           </div>
 
           {/* Formulario */}
-          <form onSubmit={handleSubmit} className="bg-white rounded-2xl md:rounded-3xl border border-gray-200 p-6 md:p-10 space-y-6">
-            {/* Campos de texto */}
-            <div className="grid gap-6 md:grid-cols-2">
-              {/* Vínculo Universitario */}
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="space-y-6 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-[0_20px_50px_-24px_rgba(0,51,153,0.16)] sm:p-8 md:p-10"
+          >
+            {/* Paso 1: Identidad académica */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-black text-white">
+                  1
+                </span>
+                <h3 className="font-display text-sm font-extrabold uppercase tracking-wider text-slate-800">
+                  Identificación universitaria
+                </h3>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="report-user-type"
+                    className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700"
+                  >
+                    Vínculo universitario <span className="text-secondary">*</span>
+                  </label>
+                  <select
+                    id="report-user-type"
+                    aria-invalid={Boolean(fieldErrors.userType)}
+                    className={`min-h-[48px] w-full rounded-xl px-4 py-3 text-base text-slate-900 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 md:text-sm ${
+                      fieldErrors.userType
+                        ? 'border-2 border-secondary bg-rose-50/70'
+                        : 'border border-slate-200 bg-slate-50/60 focus:border-primary focus:bg-white'
+                    }`}
+                    value={formData.userType}
+                    onChange={(e) => {
+                      updateFormData('userType', e.target.value)
+                      clearFieldError('userType')
+                    }}
+                  >
+                    <option value="">Selecciona tu perfil</option>
+                    {USER_TYPES.filter((opt) => !opt.disabled).map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {cleanOptionLabel(opt.label)}
+                      </option>
+                    ))}
+                  </select>
+                  {fieldErrors.userType && (
+                    <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-secondary">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {fieldErrors.userType}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="report-register-number"
+                    className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700"
+                  >
+                    Nro. de registro <span className="text-secondary">*</span>
+                  </label>
+                  <input
+                    id="report-register-number"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="off"
+                    aria-invalid={Boolean(fieldErrors.registerNumber)}
+                    className={`min-h-[48px] w-full rounded-xl px-4 py-3 font-mono text-base text-slate-900 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 md:text-sm ${
+                      fieldErrors.registerNumber
+                        ? 'border-2 border-secondary bg-rose-50/70'
+                        : 'border border-slate-200 bg-slate-50/60 focus:border-primary focus:bg-white'
+                    }`}
+                    placeholder="9 dígitos (ej. 220012345)"
+                    maxLength={REGISTER_NUMBER_LENGTH}
+                    value={formData.registerNumber}
+                    onChange={(e) => handleRegisterNumberChange(e.target.value)}
+                  />
+                  {fieldErrors.registerNumber && (
+                    <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-secondary">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {fieldErrors.registerNumber}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Paso 2: Tipología */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-black text-white">
+                  2
+                </span>
+                <h3 className="font-display text-sm font-extrabold uppercase tracking-wider text-slate-800">
+                  Detalle del incidente
+                </h3>
+              </div>
+
               <div>
-                <label className="text-xs font-bold text-primary uppercase tracking-wide block mb-2">
-                  🎓 Vínculo Universitario <span className="text-red-500">*</span>
+                <label
+                  htmlFor="report-incident-type"
+                  className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700"
+                >
+                  Tipo de problema <span className="text-secondary">*</span>
                 </label>
                 <select
-                  className={`w-full rounded-xl px-4 py-3 text-sm transition-all focus:ring-2 focus:ring-primary/20 ${
-                    fieldErrors.userType
-                      ? 'border-2 border-red-500 bg-red-50'
-                      : 'border border-gray-200 bg-white focus:border-primary'
+                  id="report-incident-type"
+                  aria-invalid={Boolean(fieldErrors.incidentType)}
+                  className={`min-h-[48px] w-full rounded-xl px-4 py-3 text-base text-slate-900 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 md:text-sm ${
+                    fieldErrors.incidentType
+                      ? 'border-2 border-secondary bg-rose-50/70'
+                      : 'border border-slate-200 bg-slate-50/60 focus:border-primary focus:bg-white'
                   }`}
-                  value={formData.userType}
+                  value={formData.incidentType}
                   onChange={(e) => {
-                    updateFormData('userType', e.target.value)
-                    clearFieldError('userType')
+                    updateFormData('incidentType', e.target.value)
+                    clearFieldError('incidentType')
                   }}
                 >
-                  <option value="">Selecciona tu perfil</option>
-                  {USER_TYPES.filter(opt => !opt.disabled).map(opt => (
+                  <option value="">Selecciona el tipo de incidente</option>
+                  {INCIDENT_TYPES.filter((opt) => !opt.disabled).map((opt) => (
                     <option key={opt.value} value={opt.value}>
-                      {opt.label}
+                      {cleanOptionLabel(opt.label)}
                     </option>
                   ))}
                 </select>
-                {fieldErrors.userType && (
-                  <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
-                    <span>⚠️</span> {fieldErrors.userType}
-                  </p>
-                )}
-              </div>
-
-              {/* Nro. Registro - Solo números */}
-              <div>
-                <label className="text-xs font-bold text-primary uppercase tracking-wide block mb-2">
-                  🆔 Nro. Registro <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  className={`w-full rounded-xl px-4 py-3 text-sm transition-all focus:ring-2 focus:ring-primary/20 ${
-                    fieldErrors.registerNumber
-                      ? 'border-2 border-red-500 bg-red-50'
-                      : 'border border-gray-200 bg-white focus:border-primary'
-                  }`}
-                  placeholder="Ej. 219000000"
-                  maxLength={REGISTER_NUMBER_LENGTH}
-                  value={formData.registerNumber}
-                  onChange={(e) => handleRegisterNumberChange(e.target.value)}
-                />
-                {fieldErrors.registerNumber && (
-                  <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
-                    <span>⚠️</span> {fieldErrors.registerNumber}
+                {fieldErrors.incidentType && (
+                  <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-secondary">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    {fieldErrors.incidentType}
                   </p>
                 )}
               </div>
             </div>
 
-            {/* Tipo de incidente */}
-            <div>
-              <label className="text-xs font-bold text-primary uppercase tracking-wide block mb-2">
-                ⚠️ Tipología del Incidente <span className="text-red-500">*</span>
-              </label>
-              <select
-                className={`w-full rounded-xl px-4 py-3 text-sm transition-all focus:ring-2 focus:ring-primary/20 ${
-                  fieldErrors.incidentType
-                    ? 'border-2 border-red-500 bg-red-50'
-                    : 'border border-gray-200 bg-white focus:border-primary'
-                }`}
-                value={formData.incidentType}
-                onChange={(e) => {
-                  updateFormData('incidentType', e.target.value)
-                  clearFieldError('incidentType')
-                }}
-              >
-                <option value="">Selecciona el tipo de problema</option>
-                {INCIDENT_TYPES.filter(opt => !opt.disabled).map(opt => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              {fieldErrors.incidentType && (
-                <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
-                  <span>⚠️</span> {fieldErrors.incidentType}
-                </p>
-              )}
-            </div>
+            {/* Paso 3: Evidencia y Zonificación */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-black text-white">
+                  3
+                </span>
+                <h3 className="font-display text-sm font-extrabold uppercase tracking-wider text-slate-800">
+                  Evidencia fotográfica y ubicación
+                </h3>
+              </div>
 
-            {/* Captura de evidencia */}
-            <div>
-              <label className="text-xs font-bold text-primary uppercase tracking-wide block mb-2">
-                📸 Captura de Evidencia <span className="text-red-500">*</span>
-              </label>
-              
-              <div className="bg-blue-50 rounded-xl p-3 mb-4 flex items-start gap-2">
-                <span className="text-blue-500 text-sm">📍</span>
-                <p className="text-xs text-blue-700">
-                  Se solicitará acceso a ubicación y cámara para geolocalizar el reporte.
+              <div className="flex items-start gap-2.5 rounded-2xl border border-primary/15 bg-primary/[0.04] p-3.5 text-xs text-slate-700">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <p className="leading-relaxed">
+                  Al tocar el recuadro solicitaremos tu <strong>GPS y cámara</strong>. El sistema sugerirá automáticamente el módulo más cercano de la Ciudad Universitaria.
                 </p>
               </div>
 
-              <div
-                className={`relative aspect-video rounded-xl overflow-hidden cursor-pointer transition-all ${
-                  fieldErrors.photo || fieldErrors.location
-                    ? 'border-2 border-red-500 ring-2 ring-red-200'
-                    : 'border-2 border-dashed border-gray-300 hover:border-primary'
-                } ${photoPreview ? '' : 'bg-gray-100'}`}
+              <button
+                type="button"
                 onClick={handleStartFlow}
+                className={`group relative block w-full overflow-hidden rounded-2xl text-left transition-all ${
+                  fieldErrors.photo || fieldErrors.location
+                    ? 'border-2 border-secondary ring-2 ring-secondary/15'
+                    : 'border-2 border-dashed border-slate-300 hover:border-primary'
+                } ${photoPreview ? 'aspect-video bg-slate-950' : 'min-h-[176px] bg-slate-50 py-8'}`}
               >
                 {photoPreview ? (
-                  <img src={photoPreview} alt="Preview" className="w-full h-full object-cover" />
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={photoPreview}
+                      alt="Vista previa de la evidencia capturada"
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-xl bg-slate-950/75 px-3 py-2 text-xs font-bold text-white backdrop-blur-sm">
+                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      Tomar otra foto
+                    </span>
+                  </>
                 ) : (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                    <div className="w-16 h-16 bg-white rounded-full shadow-md flex items-center justify-center text-primary">
-                      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
+                  <div className="flex flex-col items-center justify-center gap-2.5 px-4 text-center">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-md shadow-primary/20 transition-transform group-hover:scale-105">
+                      <Camera className="h-7 w-7" aria-hidden="true" />
                     </div>
-                    <p className="text-sm font-bold text-gray-600">Tomar Fotografía</p>
-                    <p className="text-xs text-gray-400">Cámara obligatoria</p>
+                    <span className="text-sm font-extrabold text-slate-900">
+                      {isCompressing ? 'Optimizando fotografía…' : 'Tocar para capturar foto y GPS'}
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      Cámara directa · Compresión automática para datos móviles
+                    </span>
                   </div>
                 )}
-              </div>
+              </button>
 
-              {/* Error de foto */}
               {fieldErrors.photo && (
-                <p className="text-xs text-red-500 mt-2 flex items-center gap-1">
-                  <span>⚠️</span> {fieldErrors.photo}
-                </p>
-              )}
-              
-              {/* Error de ubicación */}
-              {fieldErrors.location && (
-                <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
-                  <span>⚠️</span> {fieldErrors.location}
+                <p className="flex items-center gap-1.5 text-xs font-medium text-secondary">
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {fieldErrors.photo}
                 </p>
               )}
 
-              <LocationBadge lat={location.lat} lon={location.lon} />
+              {fieldErrors.location && (
+                <p className="flex items-center gap-1.5 text-xs font-medium text-secondary">
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {fieldErrors.location}
+                </p>
+              )}
+
+              <LocationBadge
+                lat={location.lat}
+                lon={location.lon}
+                selectedZone={formData.campusZone}
+              />
 
               {photoMeta && (
-                <p className="text-[11px] text-gray-500 mt-2">
-                  Foto optimizada · {formatBytes(photoMeta.bytes)}
+                <p className="text-xs font-medium text-slate-500">
+                  Foto lista · {formatBytes(photoMeta.bytes)}
                   {photoMeta.originalBytes > photoMeta.bytes
-                    ? ` (original ${formatBytes(photoMeta.originalBytes)})`
+                    ? ` (reducida desde ${formatBytes(photoMeta.originalBytes)})`
                     : ''}
                 </p>
               )}
+
+              <div>
+                <label
+                  htmlFor="report-campus-zone"
+                  className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-700"
+                >
+                  <Building2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  Zona o módulo del campus (sugerido por GPS)
+                </label>
+                <select
+                  id="report-campus-zone"
+                  className="min-h-[48px] w-full rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 text-base text-slate-900 transition-colors focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 md:text-sm"
+                  value={formData.campusZone}
+                  onChange={(e) => updateFormData('campusZone', e.target.value)}
+                >
+                  <option value="">Detectar automáticamente / Sin especificar</option>
+                  {UAGRM_CAMPUS_ZONES.map((zone) => (
+                    <option key={zone.id} value={zone.label}>
+                      {zone.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {/* Observaciones */}
             <div>
-              <label className="text-xs font-bold text-primary uppercase tracking-wide block mb-2">
-                📝 Observaciones (Opcional)
+              <label
+                htmlFor="report-description"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700"
+              >
+                Observaciones adicionales (opcional)
               </label>
               <textarea
-                className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all min-h-[100px] resize-none"
-                placeholder="Describe brevemente la situación..."
+                id="report-description"
+                className="min-h-[96px] w-full resize-none rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 text-base text-slate-900 transition-colors focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 md:text-sm"
+                placeholder="Ej. Piso 2, pasillo norte o referencia cercana..."
                 maxLength={DESCRIPTION_MAX_LENGTH}
                 value={formData.description}
                 onChange={(e) => updateFormData('description', e.target.value)}
@@ -309,49 +400,43 @@ export default function ReportForm() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className={`w-full bg-primary text-white rounded-xl py-4 font-bold transition-all flex items-center justify-center gap-2  cursor-pointer ${
-                isSubmitting ? 'opacity-50 cursor-not-allowed' : 'hover:bg-primary-dark'
+              className={`flex min-h-[54px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-primary px-6 py-4 text-base font-extrabold text-white shadow-lg shadow-primary/25 transition-all ${
+                isSubmitting
+                  ? 'cursor-not-allowed opacity-60'
+                  : 'hover:bg-primary-dark active:scale-[0.99]'
               }`}
             >
               {isSubmitting ? (
                 <>
-                  <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                  ENVIANDO...
+                  <RefreshCw className="h-5 w-5 animate-spin" aria-hidden="true" />
+                  Enviando reporte…
                 </>
               ) : (
                 <>
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2z" />
-                  </svg>
-                  TRANSMITIR REPORTE
+                  <Send className="h-5 w-5" aria-hidden="true" />
+                  Transmitir Reporte
                 </>
               )}
             </button>
 
-            {/* Éxito */}
             {submitted && (
-              <div className="p-3 bg-green-50 border border-green-200 text-green-700 rounded-xl text-center text-sm font-semibold">
-                ✅ ¡Reporte enviado exitosamente! El personal de limpieza lo atenderá.
+              <div
+                role="status"
+                className="flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-center text-sm font-bold text-emerald-800"
+              >
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
+                ¡Reporte registrado! El equipo operativo ya puede gestionarlo en el panel.
               </div>
             )}
 
-            {/* Footer */}
-            <div className="flex items-center justify-center gap-2 pt-4 opacity-50">
-              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M2.166 4.999A10 10 0 0010 2c-1.5 0-2.9.355-4.166.999L2.166 4.999z" clipRule="evenodd" />
-              </svg>
-              <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">
-                UAGRM Digital • Reporte Seguro
-              </p>
+            <div className="flex items-center justify-center gap-2 pt-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span>Piloto FICCT · Plataforma integral UAGRM</span>
             </div>
           </form>
         </div>
       </section>
 
-      {/* Modal de permisos */}
       <PermissionModal
         isOpen={showModal}
         step={modalStep}

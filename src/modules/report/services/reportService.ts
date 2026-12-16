@@ -8,6 +8,7 @@ export interface ReportData {
   description: string
   latitude: number
   longitude: number
+  campusZone?: string
 }
 
 export interface ReportResponse {
@@ -15,6 +16,8 @@ export interface ReportResponse {
   reportId?: string
   photoPath?: string
   photoSizeBytes?: number
+  campusZone?: string | null
+  facultyCode?: string | null
 }
 
 interface ErrorPayload {
@@ -65,6 +68,9 @@ export const sendReport = async (
   formData.append('description', data.description)
   formData.append('latitude', String(data.latitude))
   formData.append('longitude', String(data.longitude))
+  if (data.campusZone && data.campusZone.trim() !== '') {
+    formData.append('campusZone', data.campusZone.trim())
+  }
   formData.append('photo', photoFile)
 
   let response: Response

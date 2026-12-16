@@ -1,23 +1,57 @@
 // components/report/LocationBadge.tsx
+import { MapPin, Building2, Navigation } from 'lucide-react'
+import { findNearestCampusZone } from '../lib/campusZones'
 import { hasValidCoordinates } from '../lib/validators'
 
 interface LocationBadgeProps {
   lat: number | null
   lon: number | null
+  selectedZone?: string
 }
 
-export const LocationBadge = ({ lat, lon }: LocationBadgeProps) => {
-  // Explicit null/undefined check: `!lat` also rejected a legitimate 0
-  // coordinate, hiding a valid location from the user.
+export const LocationBadge = ({ lat, lon, selectedZone }: LocationBadgeProps) => {
   if (!hasValidCoordinates({ lat, lon })) return null
 
+  const latitude = lat as number
+  const longitude = lon as number
+  const nearest = findNearestCampusZone(latitude, longitude)
+
   return (
-    <div className="flex items-center gap-2 text-xs text-green-600 font-medium bg-green-50 p-2 rounded-xl">
-      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-      </svg>
-      <span>Ubicación registrada: {(lat as number).toFixed(6)}, {(lon as number).toFixed(6)}</span>
+    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-3.5 text-emerald-950">
+      <div className="flex items-start gap-2.5">
+        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-xs font-bold text-emerald-800">
+            Ubicación GPS capturada
+          </p>
+          <p className="font-mono text-[11px] text-emerald-700">
+            {latitude.toFixed(6)}, {longitude.toFixed(6)}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-2.5 flex items-center gap-2 border-t border-emerald-200/80 pt-2.5 text-xs">
+        {nearest.isWithinCampus ? (
+          <>
+            <Building2 className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <p className="text-slate-700">
+              <span className="font-bold text-primary">
+                {selectedZone || nearest.zone.label}
+              </span>{' '}
+              <span className="text-slate-500">
+                (módulo cercano a ~{nearest.distanceMeters} m)
+              </span>
+            </p>
+          </>
+        ) : (
+          <>
+            <Navigation className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+            <p className="text-slate-600">
+              Coordenadas fuera de Ciudad Universitaria · Puedes elegir un módulo abajo.
+            </p>
+          </>
+        )}
+      </div>
     </div>
   )
 }

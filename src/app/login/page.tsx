@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { ArrowLeft, Building2 } from 'lucide-react'
 import { LoginButton } from '@/modules/admin/components/LoginButton'
 import { getAdminSession } from '@/modules/admin/lib/auth'
 
@@ -36,7 +37,6 @@ export default async function LoginPage({
 }) {
   const params = await searchParams
 
-  // A session that is already authorized skips the login screen entirely.
   const session = await getAdminSession()
   if (session.ok) {
     redirect(safeNextPath(params.next))
@@ -48,29 +48,26 @@ export default async function LoginPage({
 
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-surface bg-mesh px-4 py-12">
-      <div className="hero-blob" aria-hidden="true" />
-
-      <section className="glass relative w-full max-w-md rounded-4xl border border-white/60 p-8 shadow-2xl sm:p-10">
+      <section className="relative w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-[0_24px_60px_-24px_rgba(0,51,153,0.18)] sm:p-10">
         <div className="mb-8 flex flex-col items-center text-center">
-          <span className="mb-5 flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-uagrm text-white shadow-lg">
-            <span className="material-symbols-outlined text-3xl">school</span>
+          <span className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-md shadow-primary/20">
+            <Building2 className="h-7 w-7" aria-hidden="true" />
           </span>
-          <p className="mb-1 font-display text-xs font-bold uppercase tracking-[0.3em] text-primary">
-            Campus Limpio UAGRM
+          <p className="mb-1 font-display text-[11px] font-extrabold uppercase tracking-[0.22em] text-secondary">
+            Piloto FICCT · Campus Limpio UAGRM
           </p>
-          <h1 className="font-display text-2xl font-extrabold text-on-surface">
+          <h1 className="font-display text-2xl font-black text-on-surface">
             Panel de Administración
           </h1>
-          <p className="mt-2 text-sm text-on-surface-variant">
-            Acceso exclusivo para personal autorizado. Inicia sesión con tu correo
-            de Google o institucional.
+          <p className="mt-2 text-sm leading-relaxed text-on-surface-variant">
+            Acceso exclusivo para autoridades y operadores autorizados. Inicia sesión con tu correo de Google o institucional.
           </p>
         </div>
 
         {errorMessage && (
           <p
             role="alert"
-            className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
           >
             {errorMessage}
           </p>
@@ -79,17 +76,15 @@ export default async function LoginPage({
         <LoginButton nextPath={safeNextPath(params.next)} />
 
         <p className="mt-6 text-center text-xs leading-relaxed text-on-surface-variant">
-          El acceso lo decide la lista de administradores de la UAGRM: si tu correo
-          no está registrado, el inicio de sesión se rechaza aunque tu cuenta de
-          Google sea válida.
+          El acceso lo decide la lista de administradores de la UAGRM: si tu correo no está registrado, el inicio de sesión se rechaza aunque tu cuenta de Google sea válida.
         </p>
 
         <div className="mt-8 border-t border-slate-200/70 pt-5 text-center">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-primary-dark"
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-primary transition-colors hover:text-primary-dark"
           >
-            <span className="material-symbols-outlined text-base">arrow_back</span>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Volver al portal ciudadano
           </Link>
         </div>

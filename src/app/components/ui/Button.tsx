@@ -1,14 +1,13 @@
 'use client'
 
-import { ReactNode } from 'react'
-import { motion, HTMLMotionProps } from 'framer-motion'
+import type { ReactNode } from 'react'
 
-interface ButtonProps extends HTMLMotionProps<'button'> {
+interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode
   variant?: 'primary' | 'secondary' | 'outline' | 'glass'
   size?: 'sm' | 'md' | 'lg'
   fullWidth?: boolean
-  icon?: string
+  icon?: ReactNode
 }
 
 export default function Button({
@@ -18,45 +17,41 @@ export default function Button({
   fullWidth = false,
   icon,
   className = '',
+  type = 'button',
   ...props
 }: ButtonProps) {
   const variants = {
     primary:
-      'bg-primary text-white hover:bg-primary-dark shadow-lg shadow-primary/20',
+      'bg-primary text-white hover:bg-primary-dark shadow-md shadow-primary/20',
     secondary:
-      'bg-secondary text-white hover:bg-secondary-dark shadow-lg shadow-secondary/20',
+      'bg-secondary text-white hover:bg-rose-700 shadow-md shadow-secondary/20',
     outline:
-      'border-2 border-primary text-primary hover:bg-primary/10',
+      'border border-primary/25 bg-white text-primary hover:border-primary hover:bg-primary/5',
     glass:
-      'glass text-primary hover:bg-white/80',
+      'glass text-primary hover:bg-white'
   }
 
   const sizes = {
-    sm: 'px-6 py-2.5 text-sm',
-    md: 'px-8 py-3.5 text-sm',
-    lg: 'px-10 py-5 text-base',
+    sm: 'min-h-[40px] px-4 py-2 text-xs sm:text-sm',
+    md: 'min-h-[44px] px-5 py-2.5 text-sm',
+    lg: 'min-h-[52px] px-7 py-3.5 text-base'
   }
 
   return (
-    <motion.button
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.98 }}
+    <button
+      type={type}
       className={`
         ${variants[variant]}
         ${sizes[size]}
         ${fullWidth ? 'w-full' : ''}
-        rounded-2xl font-bold transition-all duration-300
-        flex items-center justify-center gap-2
+        inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl font-bold
+        transition-all duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60
         ${className}
       `}
       {...props}
     >
-      {icon && (
-        <span className="material-symbols-outlined text-current">
-          {icon}
-        </span>
-      )}
+      {icon}
       {children}
-    </motion.button>
+    </button>
   )
 }

@@ -1,49 +1,68 @@
+import Link from 'next/link'
+import { Building2, ShieldCheck } from 'lucide-react'
+
 export default function Footer() {
   return (
-    <footer className="bg-white px-6 py-20 relative overflow-hidden border-t border-slate-100">
-      <div className="max-w-[1280px] mx-auto relative z-10">
-        <div className="grid lg:grid-cols-4 gap-16 border-b border-slate-100 pb-20 mb-12">
-          <div className="col-span-1 lg:col-span-2">
-            <div className="flex items-center gap-4 mb-8">
-              <div className="w-16 h-16 bg-primary rounded-[1.5rem] flex items-center justify-center text-white shadow-xl shadow-primary/10">
-                <span className="material-symbols-outlined text-3xl">account_balance</span>
+    <footer className="border-t border-slate-200 bg-white px-6 py-14">
+      <div className="mx-auto max-w-[1280px]">
+        <div className="grid gap-10 border-b border-slate-100 pb-10 md:grid-cols-12">
+          <div className="md:col-span-6">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-white shadow-sm">
+                <Building2 className="h-6 w-6" aria-hidden="true" />
               </div>
               <div>
-                <div className="font-display font-black text-primary text-2xl tracking-tighter">UAGRM</div>
-                <div className="text-[10px] font-black text-secondary uppercase tracking-[0.4em]">División Sostenible</div>
+                <p className="font-display text-lg font-black tracking-tight text-primary">
+                  Campus Limpio UAGRM
+                </p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-secondary">
+                  Piloto FICCT · Plataforma integral para toda la UAGRM
+                </p>
               </div>
             </div>
-            <p className="text-slate-400 text-lg max-w-sm font-light leading-relaxed">
-              Liderando la transformación digital para una gestión de recursos eficiente y centrada en el bienestar estudiantil.
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-600">
+              Iniciativa tecnológica orientada al cuidado ambiental, mantenimiento oportuno y trazabilidad operativa en la Ciudad Universitaria.
             </p>
           </div>
-          <div className="space-y-6">
-            <h6 className="font-black text-primary uppercase text-xs tracking-widest">Plataforma</h6>
-            <nav className="flex flex-col gap-4 text-slate-500 font-semibold text-sm">
-              <a href="#" className="hover:text-primary transition-colors">Impacto Global</a>
-              <a href="#" className="hover:text-primary transition-colors">Mapa de Calor</a>
-              <a href="#" className="hover:text-primary transition-colors">Protocolos</a>
+
+          <div className="space-y-3 md:col-span-3">
+            <h6 className="font-display text-xs font-extrabold uppercase tracking-widest text-primary">
+              Navegación
+            </h6>
+            <nav className="flex flex-col gap-2.5 text-sm font-medium text-slate-600">
+              <a href="#estado-piloto" className="transition-colors hover:text-primary">
+                Estado del Piloto
+              </a>
+              <a href="#como-funciona" className="transition-colors hover:text-primary">
+                Flujo de Atención
+              </a>
+              <a href="#report-form" className="transition-colors hover:text-primary">
+                Reportar Incidente
+              </a>
             </nav>
           </div>
-          <div className="space-y-6">
-            <h6 className="font-black text-primary uppercase text-xs tracking-widest">Soporte</h6>
-            <nav className="flex flex-col gap-4 text-slate-500 font-semibold text-sm">
-              <a href="#" className="hover:text-primary transition-colors">Centro de Ayuda</a>
-              <a href="#" className="hover:text-primary transition-colors">Privacidad de Datos</a>
-              <a href="#" className="hover:text-primary transition-colors">Contacto Directo</a>
+
+          <div className="space-y-3 md:col-span-3">
+            <h6 className="font-display text-xs font-extrabold uppercase tracking-widest text-primary">
+              Gestión Institucional
+            </h6>
+            <nav className="flex flex-col gap-2.5 text-sm font-medium text-slate-600">
+              <Link href="/admin" className="transition-colors hover:text-primary">
+                Panel Administrativo
+              </Link>
+              <Link href="/login" className="transition-colors hover:text-primary">
+                Acceso Autoridades
+              </Link>
             </nav>
           </div>
         </div>
-        <div className="flex flex-col md:flex-row justify-between items-center gap-8 text-xs font-bold text-slate-400 tracking-wider uppercase">
-          <p>© 2025 CAMPUS LIMPIO UAGRM. TODOS LOS DERECHOS RESERVADOS.</p>
-          <div className="flex gap-6">
-            <a href="#" className="w-12 h-12 rounded-2xl glass flex items-center justify-center hover:bg-primary  transition-all">
-              <span className="material-symbols-outlined text-lg">public</span>
-            </a>
-            <a href="#" className="w-12 h-12 rounded-2xl glass flex items-center justify-center hover:bg-primary  transition-all">
-              <span className="material-symbols-outlined text-lg">mail</span>
-            </a>
-          </div>
+
+        <div className="mt-8 flex flex-col items-start justify-between gap-4 text-xs font-semibold text-slate-500 sm:flex-row sm:items-center">
+          <p>Universidad Autónoma Gabriel René Moreno · Piloto FICCT</p>
+          <span className="inline-flex items-center gap-1.5 text-slate-600">
+            <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+            Datos protegidos y evidencias privadas
+          </span>
         </div>
       </div>
     </footer>

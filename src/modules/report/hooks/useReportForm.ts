@@ -2,6 +2,7 @@
 import { useState } from 'react'
 
 import { ReportSubmissionError, sendReport } from '../services/reportService'
+import { findNearestCampusZone } from '../lib/campusZones'
 import {
   validateReportInput,
   type Coordinates,
@@ -12,6 +13,7 @@ interface ReportFormState {
   userType: string
   registerNumber: string
   incidentType: string
+  campusZone: string
   description: string
 }
 
@@ -19,6 +21,7 @@ const EMPTY_FORM: ReportFormState = {
   userType: '',
   registerNumber: '',
   incidentType: '',
+  campusZone: '',
   description: ''
 }
 
@@ -28,6 +31,7 @@ export interface SubmitReportResult {
   success: boolean
   error?: string
   fields?: ReportFieldErrors
+  campusZone?: string | null
 }
 
 export const useReportForm = () => {
@@ -42,6 +46,12 @@ export const useReportForm = () => {
 
   const setLocationCoords = (lat: number, lon: number) => {
     setLocation({ lat, lon })
+    const match = findNearestCampusZone(lat, lon)
+    if (match.isWithinCampus) {
+      setFormData((previous) =>
+        previous.campusZone ? previous : { ...previous, campusZone: match.zone.label }
+      )
+    }
   }
 
   /**
@@ -67,12 +77,13 @@ export const useReportForm = () => {
     setIsSubmitting(true)
 
     try {
-      await sendReport(
+      const response = await sendReport(
         {
           userType: formData.userType,
           registerNumber: formData.registerNumber.trim(),
           incidentType: formData.incidentType,
           description: formData.description.trim(),
+          campusZone: formData.campusZone.trim(),
           // Safe: validateReportInput already rejected null coordinates.
           latitude: location.lat as number,
           longitude: location.lon as number
@@ -83,9 +94,9 @@ export const useReportForm = () => {
       setSubmitted(true)
       setFormData(EMPTY_FORM)
       setLocation(EMPTY_LOCATION)
-      setTimeout(() => setSubmitted(false), 3000)
+      setTimeout(() => setSubmitted(false), 5000)
 
-      return { success: true }
+      return { success: true, campusZone: response.campusZone ?? null }
     } catch (error) {
       if (error instanceof ReportSubmissionError) {
         return { success: false, error: error.message, fields: error.fields }

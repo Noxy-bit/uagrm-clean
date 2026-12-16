@@ -4,6 +4,7 @@
 // Client root of the admin panel: role-adapted view switcher.
 
 import { useState } from 'react'
+import { BarChart3, Inbox, Users } from 'lucide-react'
 import { canManageAdminUsers, roleLabel } from '@/modules/admin/lib/catalogs'
 import {
   scopeLabel,
@@ -24,45 +25,46 @@ interface AdminPanelProps {
 export function AdminPanel({ admin, faculties }: AdminPanelProps) {
   const [view, setView] = useState<ViewId>('summary')
 
-  const tabs: { id: ViewId; label: string; icon: string }[] = [
-    { id: 'summary', label: 'Resumen', icon: 'insights' },
-    { id: 'reports', label: 'Reportes', icon: 'inbox' }
+  const tabs: { id: ViewId; label: string; icon: typeof BarChart3 }[] = [
+    { id: 'summary', label: 'Resumen', icon: BarChart3 },
+    { id: 'reports', label: 'Reportes', icon: Inbox }
   ]
   if (canManageAdminUsers(admin.role)) {
-    tabs.push({ id: 'access', label: 'Accesos', icon: 'manage_accounts' })
+    tabs.push({ id: 'access', label: 'Accesos', icon: Users })
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-on-surface-variant">
-            {roleLabel(admin.role)} · {scopeLabel(admin.faculty_scope, faculties)}
-          </p>
-          <h1 className="mt-0.5 font-display text-lg font-extrabold text-on-surface">
-            {admin.full_name ?? admin.email}
-          </h1>
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wide text-primary">
+            {roleLabel(admin.role)}
+          </span>
+          <span className="text-xs font-semibold text-slate-600">
+            Alcance: <strong className="text-slate-900">{scopeLabel(admin.faculty_scope, faculties)}</strong>
+          </span>
         </div>
 
         <nav
           aria-label="Secciones del panel"
-          className="flex flex-wrap gap-1 rounded-2xl bg-surface p-1"
+          className="flex flex-wrap gap-1 rounded-xl bg-surface p-1"
         >
           {tabs.map((tab) => {
             const active = tab.id === view
+            const Icon = tab.icon
             return (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setView(tab.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors sm:text-sm ${
                   active
-                    ? 'bg-white text-primary shadow-sm'
-                    : 'text-on-surface-variant hover:text-on-surface'
+                    ? 'bg-primary text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-white hover:text-slate-900'
                 }`}
               >
-                <span className="material-symbols-outlined text-lg">{tab.icon}</span>
+                <Icon className="h-4 w-4" aria-hidden="true" />
                 {tab.label}
               </button>
             )

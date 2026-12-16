@@ -2,10 +2,10 @@
 
 // modules/admin/components/AccessView.tsx
 // Access management (superadmin only): add emails to the allowlist and change
-// role, faculty scope or the active flag. The API enforces the last-active-
-// superadmin invariant; the UI surfaces that error untouched.
+// role, faculty scope or the active flag.
 
 import { useEffect, useState, type FormEvent } from 'react'
+import { Ban, CheckCircle2, UserPlus } from 'lucide-react'
 import { ADMIN_ROLE_OPTIONS, roleLabel, type AdminRole } from '@/modules/admin/lib/catalogs'
 import {
   adminFetch,
@@ -128,12 +128,11 @@ export function AccessView({ admin, faculties }: AccessViewProps) {
   return (
     <section className="space-y-5">
       <div>
-        <h2 className="font-display text-2xl font-extrabold text-on-surface">
+        <h2 className="font-display text-2xl font-black text-on-surface">
           Gestión de accesos
         </h2>
         <p className="mt-1 text-sm text-on-surface-variant">
-          Solo los correos de esta lista pueden entrar al panel. Debe quedar al menos un
-          superadministrador activo.
+          Solo los correos de esta lista pueden entrar al panel. Debe quedar al menos un superadministrador activo.
         </p>
       </div>
 
@@ -211,7 +210,7 @@ export function AccessView({ admin, faculties }: AccessViewProps) {
             disabled={creating}
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <span className="material-symbols-outlined text-lg">person_add</span>
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
             {creating ? 'Agregando…' : 'Agregar acceso'}
           </button>
         </div>
@@ -308,9 +307,11 @@ export function AccessView({ admin, faculties }: AccessViewProps) {
                             : 'bg-slate-100 text-slate-600 ring-slate-200 hover:bg-slate-200'
                         }`}
                       >
-                        <span className="material-symbols-outlined text-sm">
-                          {user.is_active ? 'check_circle' : 'block'}
-                        </span>
+                        {user.is_active ? (
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
                         {user.is_active ? 'Activo' : 'Inactivo'}
                       </button>
                     </td>

@@ -1,14 +1,12 @@
 'use client'
 
 // modules/admin/components/ReportDetail.tsx
-// Report evidence + status flow modal. The photo is resolved through
-// GET /api/admin/reports/[id]/photo, which returns a 60-second signed URL;
-// the bucket itself stays private.
+// Report evidence + status flow modal.
 
 import { useEffect, useMemo, useState } from 'react'
+import { ImageOff, X } from 'lucide-react'
 import {
   canResolveReports,
-  REPORT_STATUS_OPTIONS,
   STATUS_TRANSITIONS,
   statusLabel,
   statusRequiresResolutionNote
@@ -23,6 +21,7 @@ import {
   type AdminAccount,
   type FacultyOption
 } from '@/modules/admin/lib/ui'
+import { UAGRM_CAMPUS_ZONES } from '@/modules/report/lib/campusZones'
 import { ErrorBanner, Spinner, StatusBadge, SuccessBanner } from './ui'
 
 interface ReportDetailProps {
@@ -68,8 +67,6 @@ export function ReportDetail({
 
   useEffect(() => {
     let cancelled = false
-    setPhotoUrl(null)
-    setPhotoState('loading')
     adminFetch<PhotoResponse>(`/api/admin/reports/${report.id}/photo`)
       .then((data) => {
         if (!cancelled) {
@@ -183,7 +180,7 @@ export function ReportDetail({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      className="fixed inset-0 z-[1000] flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-sm sm:items-center sm:p-6"
       role="presentation"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
@@ -220,7 +217,7 @@ export function ReportDetail({
               aria-label="Cerrar"
               className="rounded-full border border-slate-200 p-1.5 text-on-surface-variant transition-colors hover:border-secondary/40 hover:text-secondary"
             >
-              <span className="material-symbols-outlined text-lg">close</span>
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </header>
@@ -239,9 +236,7 @@ export function ReportDetail({
                 )}
                 {photoState === 'error' && (
                   <div className="flex h-56 flex-col items-center justify-center gap-2 px-4 text-center text-sm text-on-surface-variant">
-                    <span className="material-symbols-outlined text-3xl text-slate-400">
-                      broken_image
-                    </span>
+                    <ImageOff className="h-7 w-7 text-slate-400" aria-hidden="true" />
                     No se pudo cargar la evidencia.
                   </div>
                 )}
@@ -295,12 +290,12 @@ export function ReportDetail({
                     </dt>
                     <dd className="mt-0.5">
                       <a
-                        className="text-primary underline-offset-2 hover:underline"
-                        href={`https://www.google.com/maps?q=${report.latitude},${report.longitude}`}
+                        className="font-semibold text-primary underline-offset-2 hover:underline"
+                        href={`https://www.openstreetmap.org/?mlat=${report.latitude}&mlon=${report.longitude}#map=18/${report.latitude}/${report.longitude}`}
                         target="_blank"
                         rel="noreferrer"
                       >
-                        Ver en el mapa
+                        Abrir en OpenStreetMap
                       </a>
                     </dd>
                   </div>
@@ -358,8 +353,7 @@ export function ReportDetail({
                   )}
                   {!canManageFaculty && (
                     <span className="mt-1 block text-xs text-on-surface-variant">
-                      Solo una autoridad con facultad asignada o un superadministrador
-                      puede reasignar la facultad.
+                      Solo una autoridad con facultad asignada o un superadministrador puede reasignar la facultad.
                     </span>
                   )}
                 </label>
@@ -369,12 +363,18 @@ export function ReportDetail({
                   </span>
                   <input
                     type="text"
+                    list="uagrm-campus-zones"
                     value={zone}
                     onChange={(event) => setZone(event.target.value)}
-                    placeholder="Ej. Módulo 1 — Bloque B"
+                    placeholder="Ej. Módulo 236 — FICCT"
                     maxLength={80}
                     className="w-full rounded-xl border border-slate-200 bg-surface px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none"
                   />
+                  <datalist id="uagrm-campus-zones">
+                    {UAGRM_CAMPUS_ZONES.map((item) => (
+                      <option key={item.id} value={item.label} />
+                    ))}
+                  </datalist>
                 </label>
               </div>
             </div>
@@ -420,8 +420,7 @@ export function ReportDetail({
               </div>
               {!canResolve && (
                 <p className="mt-2 text-xs text-on-surface-variant">
-                  Tu rol puede clasificar y mover a revisión, pero solo una autoridad o
-                  superadministrador puede resolver o rechazar.
+                  Tu rol puede clasificar y mover a revisión, pero solo una autoridad o superadministrador puede resolver o rechazar.
                 </p>
               )}
             </div>

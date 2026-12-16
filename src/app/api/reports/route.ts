@@ -15,6 +15,10 @@ import {
 } from '@/modules/report/lib/validators'
 import { MAX_UPLOAD_BYTES } from '@/modules/report/lib/compressImage'
 import {
+  findCampusZoneByLabel,
+  findNearestCampusZone
+} from '@/modules/report/lib/campusZones'
+import {
   getSupabaseAdmin,
   REPORTS_BUCKET,
   REPORTS_TABLE
@@ -56,6 +60,7 @@ export async function POST(request: Request) {
   const registerNumber = readTextField(formData, 'registerNumber').trim()
   const incidentType = readTextField(formData, 'incidentType')
   const description = readTextField(formData, 'description').trim()
+  const requestedZone = readTextField(formData, 'campusZone').trim().slice(0, 80)
 
   const latitudeRaw = readTextField(formData, 'latitude')
   const longitudeRaw = readTextField(formData, 'longitude')
@@ -131,6 +136,23 @@ export async function POST(request: Request) {
     return errorResponse(502, 'STORAGE_FAILED', `No se pudo guardar la imagen: ${uploadError.message}`)
   }
 
+  let resolvedZone: string | null = requestedZone || null
+  let resolvedFaculty: string | null = null
+
+  if (resolvedZone) {
+    const matchedZone = findCampusZoneByLabel(resolvedZone)
+    if (matchedZone) {
+      resolvedZone = matchedZone.label
+      resolvedFaculty = matchedZone.facultyCode
+    }
+  } else {
+    const nearest = findNearestCampusZone(latitude, longitude)
+    if (nearest.isWithinCampus) {
+      resolvedZone = nearest.zone.label
+      resolvedFaculty = nearest.zone.facultyCode
+    }
+  }
+
   const { error: insertError } = await supabase.from(REPORTS_TABLE).insert({
     id: reportId,
     user_type: userType,
@@ -139,6 +161,8 @@ export async function POST(request: Request) {
     description: description === '' ? null : description,
     latitude,
     longitude,
+    campus_zone: resolvedZone,
+    faculty_code: resolvedFaculty,
     photo_path: photoPath,
     photo_mime_type: photo.type,
     photo_size_bytes: photo.size,
@@ -156,7 +180,9 @@ export async function POST(request: Request) {
       success: true,
       reportId,
       photoPath,
-      photoSizeBytes: photo.size
+      photoSizeBytes: photo.size,
+      campusZone: resolvedZone,
+      facultyCode: resolvedFaculty
     },
     { status: 201 }
   )

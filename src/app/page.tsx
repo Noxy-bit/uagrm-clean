@@ -1,46 +1,31 @@
-'use client'
-
-import { useEffect } from 'react'
 import Navbar from '@/app/components/layout/Navbar'
 import Footer from '@/app/components/layout/Footer'
 import Hero from '@/sections/Hero'
-import RadarDashboard from '@/sections/RadarDashboard'
+import CampusStatusSection from '@/sections/CampusStatusSection'
 import ProblemSection from '@/sections/ProblemSection'
-import BenefitsSection from '@/sections/BenefitsSection'
 import EngineeringBento from '@/sections/EngineeringBento'
-import FinalCTA from '@/sections/FinalCTA'
 import HowItWorks from '@/sections/HowItWorks'
-import ImpactDashboard from '@/sections/impactDashboard'
-import SolutionSection from '@/sections/SolutionSection'
+import FinalCTA from '@/sections/FinalCTA'
 import ReportForm from '@/modules/report/components/ReportForm'
+import { resolveHeroCampusImage } from '@/lib/campusImages'
+import { getPublicCampusStats } from '@/modules/report/lib/publicStats'
 
+export const dynamic = 'force-dynamic'
 
-export default function Home() {
-  useEffect(() => {
-    // Inicializar animaciones de scroll reveal
-    const observerOptions = { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('active')
-        }
-      })
-    }, observerOptions)
-
-    document.querySelectorAll('.reveal').forEach((el) => observer.observe(el))
-
-    return () => observer.disconnect()
-  }, [])
+export default async function Home() {
+  const [campusPhotoSrc, stats] = await Promise.all([
+    Promise.resolve(resolveHeroCampusImage()),
+    getPublicCampusStats()
+  ])
 
   return (
-    <main className="relative overflow-hidden bg-mesh pt-32">
+    <main className="relative overflow-x-clip bg-mesh pt-24 sm:pt-28">
       <Navbar />
-      <Hero />
-      <RadarDashboard />
+      <Hero campusPhotoSrc={campusPhotoSrc} />
+      <CampusStatusSection stats={stats} />
       <ProblemSection />
       <EngineeringBento />
       <HowItWorks />
-      <ImpactDashboard />
       <ReportForm />
       <FinalCTA />
       <Footer />

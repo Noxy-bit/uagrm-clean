@@ -1,70 +1,69 @@
-import { AlertTriangle, Clock3, GitBranch } from 'lucide-react'
+import { Armchair, Lightbulb, MoreHorizontal, ShowerHead, Trash2 } from 'lucide-react'
+
+const ISSUES = [
+  {
+    icon: Trash2,
+    title: 'Basura acumulada',
+    description: 'Basureros llenos o residuos en pasillos, aulas y áreas verdes.'
+  },
+  {
+    icon: ShowerHead,
+    title: 'Baños',
+    description: 'Sin agua, sucios, sin insumos o fuera de servicio.'
+  },
+  {
+    icon: Lightbulb,
+    title: 'Iluminación',
+    description: 'Focos quemados o zonas oscuras en aulas y caminos.'
+  },
+  {
+    icon: Armchair,
+    title: 'Mobiliario dañado',
+    description: 'Pupitres, sillas, mesas o pizarras rotas.'
+  },
+  {
+    icon: MoreHorizontal,
+    title: 'Otro problema',
+    description: 'Cualquier cosa que afecte la limpieza o el cuidado del campus.'
+  }
+] as const
 
 export default function ProblemSection() {
-  const items = [
-    {
-      icon: AlertTriangle,
-      accent: 'border-l-secondary text-secondary bg-secondary/10',
-      title: 'Puntos críticos sin visibilidad',
-      description:
-        'Residuos acumulados, sanitarios inhabilitados o fallas de iluminación suelen quedar sin reporte formal cuando no existe un canal directo desde el pasillo.'
-    },
-    {
-      icon: Clock3,
-      accent: 'border-l-primary text-primary bg-primary/10',
-      title: 'Canales informales y lentos',
-      description:
-        'Los avisos por mensajes sueltos no conservan fotografía, coordenadas ni número de registro verificable para hacer seguimiento.'
-    },
-    {
-      icon: GitBranch,
-      accent: 'border-l-primary text-primary bg-primary/10',
-      title: 'Coordinación por facultad',
-      description:
-        'Cada facultad y unidad operativa necesita recibir únicamente los casos de su jurisdicción con evidencia clara para actuar rápido.'
-    }
-  ]
-
   return (
-    <section className="px-4 py-16 sm:px-6 md:py-24">
-      <div className="mx-auto max-w-[1280px]">
-        <div className="mx-auto mb-12 max-w-2xl text-center">
-          <span className="text-xs font-extrabold uppercase tracking-[0.22em] text-secondary">
-            Por qué nace este piloto
-          </span>
-          <h2 className="mt-3 font-display text-3xl font-black tracking-tight text-slate-950 md:text-4xl">
-            Del reporte informal a la gestión trazable
-          </h2>
-          <p className="mt-3 text-base leading-relaxed text-slate-600">
-            Un puente directo entre estudiantes, docentes, administrativos y las brigadas de mantenimiento universitario.
+    <section
+      id="que-reportar"
+      className="scroll-mt-28 border-y border-slate-200/70 bg-white px-4 py-16 sm:px-6 md:py-24"
+    >
+      <div className="mx-auto max-w-[1180px]">
+        <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div className="max-w-xl">
+            <p className="text-sm font-bold text-secondary">Qué puedes reportar</p>
+            <h2 className="mt-2 font-display text-3xl font-black tracking-tight text-slate-950 md:text-4xl">
+              Si lo ves, repórtalo
+            </h2>
+          </div>
+          <p className="max-w-md text-base leading-relaxed text-slate-600">
+            Lo que antes quedaba en un comentario de pasillo ahora llega con foto y
+            ubicación a quien puede solucionarlo.
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
-          {items.map((item) => {
-            const Icon = item.icon
-            const borderClass = item.accent.split(' ')[0]
-            const iconWrapClass = item.accent.split(' ').slice(1).join(' ')
-            return (
-              <div
-                key={item.title}
-                className={`card-premium rounded-2xl border border-slate-200/90 border-l-4 ${borderClass} bg-white p-7`}
-              >
-                <div
-                  className={`mb-5 flex h-12 w-12 items-center justify-center rounded-xl ${iconWrapClass}`}
-                >
-                  <Icon className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <h3 className="font-display text-lg font-extrabold text-slate-950">
-                  {item.title}
-                </h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                  {item.description}
-                </p>
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {ISSUES.map(({ icon: Icon, title, description }) => (
+            <li
+              key={title}
+              className="group rounded-2xl border border-slate-200/80 bg-surface p-5 transition-colors hover:border-primary/30 hover:bg-white"
+            >
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-primary shadow-xs transition-colors group-hover:bg-primary group-hover:text-white">
+                <Icon className="h-5 w-5" aria-hidden="true" />
               </div>
-            )
-          })}
-        </div>
+              <h3 className="mt-4 font-display text-base font-extrabold text-slate-950">
+                {title}
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{description}</p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   )

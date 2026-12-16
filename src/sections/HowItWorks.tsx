@@ -1,80 +1,66 @@
-import { Camera, CheckCircle2, MapPin, Send } from 'lucide-react'
+import { Camera, CheckCircle2, MapPin } from 'lucide-react'
 
 const STEPS = [
   {
-    step: '01',
     icon: Camera,
-    title: 'Captura de evidencia',
+    title: 'Toma una foto',
     description:
-      'El estudiante, docente o administrativo toma una foto directa del incidente desde su celular sin necesidad de crear cuenta.'
+      'Desde tu celular, sin instalar nada ni crear una cuenta. Solo necesitas tu número de registro.'
   },
   {
-    step: '02',
     icon: MapPin,
-    title: 'Ubicación y módulo',
+    title: 'Ubicamos el lugar',
     description:
-      'La geolocalización identifica las coordenadas y sugiere el módulo más cercano de la Ciudad Universitaria.'
+      'Con tu permiso usamos la ubicación para saber en qué módulo o zona del campus estás.'
   },
   {
-    step: '03',
-    icon: Send,
-    title: 'Registro en el panel',
-    description:
-      'El caso genera un ticket único y queda visible en el mapa y bandeja de la facultad correspondiente.'
-  },
-  {
-    step: '04',
     icon: CheckCircle2,
-    title: 'Atención y cierre',
+    title: 'Lo atienden',
     description:
-      'La autoridad o brigada actualiza el estado, registra nota de resolución y alimenta los indicadores reales del campus.'
+      'Tu reporte llega al equipo responsable de esa facultad, que lo revisa y lo marca como resuelto.'
   }
 ] as const
 
 export default function HowItWorks() {
   return (
-    <section id="como-funciona" className="bg-radar-bg px-4 py-16 text-white sm:px-6 md:py-24">
-      <div className="mx-auto max-w-[1280px]">
+    <section id="como-funciona" className="scroll-mt-28 px-4 py-16 sm:px-6 md:py-24">
+      <div className="mx-auto max-w-[1180px]">
         <div className="mx-auto mb-12 max-w-2xl text-center">
-          <span className="text-xs font-extrabold uppercase tracking-[0.22em] text-sky-300">
-            Flujo de Operación
-          </span>
-          <h2 className="mt-3 font-display text-3xl font-black tracking-tight md:text-4xl">
-            Cuatro pasos del pasillo a la solución
+          <p className="text-sm font-bold text-secondary">Cómo funciona</p>
+          <h2 className="mt-2 font-display text-3xl font-black tracking-tight text-slate-950 md:text-4xl">
+            Tres pasos y listo
           </h2>
-          <p className="mt-3 text-base text-slate-300">
-            Un proceso simple para la comunidad universitaria y auditable para las autoridades.
+          <p className="mt-3 text-base leading-relaxed text-slate-600">
+            Reportar es tan fácil como enviar una foto por mensaje.
           </p>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map((item) => {
+        <ol className="grid gap-5 md:grid-cols-3">
+          {STEPS.map((item, index) => {
             const Icon = item.icon
             return (
-              <div
-                key={item.step}
-                className="flex flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.04] p-6"
+              <li
+                key={item.title}
+                className="card-premium relative rounded-3xl border border-slate-200/80 bg-white p-7"
               >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-bold text-sky-300">
-                      PASO {item.step}
-                    </span>
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </div>
+                <div className="flex items-center justify-between">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/[0.07] text-primary">
+                    <Icon className="h-6 w-6" aria-hidden="true" />
                   </div>
-                  <h3 className="mt-5 font-display text-lg font-extrabold text-white">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                    {item.description}
-                  </p>
+                  <span className="font-display text-4xl font-black text-slate-100" aria-hidden="true">
+                    {index + 1}
+                  </span>
                 </div>
-              </div>
+                <h3 className="mt-6 font-display text-xl font-extrabold text-slate-950">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-slate-600">
+                  {item.description}
+                </p>
+              </li>
             )
           })}
-        </div>
+        </ol>
       </div>
     </section>
   )

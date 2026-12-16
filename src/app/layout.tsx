@@ -13,14 +13,14 @@ import { Toaster } from 'react-hot-toast'
 export const metadata: Metadata = {
   title: 'Campus Limpio UAGRM · Piloto FICCT',
   description:
-    'Piloto FICCT y plataforma integral para toda la UAGRM. Reporta incidencias de limpieza e infraestructura con fotografía y geolocalización por módulo.',
+    'Reporta en menos de un minuto problemas de limpieza, baños, iluminación o mobiliario en la Ciudad Universitaria de la UAGRM. Solo toma una foto.',
   keywords: 'UAGRM, FICCT, Campus Limpio, Ciudad Universitaria, Santa Cruz, reportes',
   authors: [{ name: 'Universidad Autónoma Gabriel René Moreno · FICCT' }],
   robots: 'index, follow',
   openGraph: {
     title: 'Campus Limpio UAGRM · Piloto FICCT',
     description:
-      'Plataforma integral de reporte y gestión operativa para la Ciudad Universitaria UAGRM.',
+      'Toma una foto y ayúdanos a cuidar la Ciudad Universitaria de la UAGRM.',
     type: 'website',
     locale: 'es_BO'
   }

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Building2, PlusCircle, Shield } from 'lucide-react'
+import { Leaf, PlusCircle } from 'lucide-react'
 import Button from '../ui/Button'
 
 export default function Navbar() {
@@ -27,55 +27,39 @@ export default function Navbar() {
     >
       <nav
         aria-label="Navegación principal"
-        className="glass mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-3 rounded-2xl px-4 shadow-[0_10px_30px_-14px_rgba(0,51,153,0.18)] sm:h-[72px] sm:px-6"
+        className={`glass mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-3 rounded-2xl px-4 transition-shadow duration-200 sm:px-5 ${
+          scrolled ? 'shadow-[0_10px_30px_-14px_rgba(0,51,153,0.22)]' : 'shadow-none'
+        }`}
       >
-        <Link href="/" className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-sm">
-            <Building2 className="h-5 w-5" aria-hidden="true" />
+        <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-white">
+            <Leaf className="h-[18px] w-[18px]" aria-hidden="true" />
           </div>
-          <div className="min-w-0">
-            <p className="truncate font-display text-base font-black tracking-tight text-primary sm:text-lg">
-              Campus Limpio UAGRM
-            </p>
-            <p className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-secondary">
-              Piloto FICCT · Toda la UAGRM
-            </p>
-          </div>
+          <p className="truncate font-display text-sm font-black sm:text-base tracking-tight text-slate-950">
+            Campus Limpio <span className="text-primary">UAGRM</span>
+          </p>
         </Link>
 
-        <div className="hidden items-center gap-6 text-sm font-semibold text-slate-600 md:flex">
-          <a href="#estado-piloto" className="transition-colors hover:text-primary">
-            Estado del piloto
-          </a>
+        <div className="hidden items-center gap-7 text-sm font-semibold text-slate-600 md:flex">
           <a href="#como-funciona" className="transition-colors hover:text-primary">
-            Proceso
+            Cómo funciona
           </a>
-          <Link
-            href="/admin"
-            className="inline-flex items-center gap-1.5 transition-colors hover:text-primary"
-          >
-            <Shield className="h-4 w-4 text-primary/70" aria-hidden="true" />
-            Panel
-          </Link>
+          <a href="#que-reportar" className="transition-colors hover:text-primary">
+            Qué reportar
+          </a>
+          <a href="#estado-piloto" className="transition-colors hover:text-primary">
+            Avances
+          </a>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          <Link
-            href="/admin"
-            className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 transition-colors hover:border-primary/40 hover:text-primary md:hidden"
-          >
-            Panel
-          </Link>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={scrollToForm}
-            icon={<PlusCircle className="h-4 w-4" aria-hidden="true" />}
-          >
-            <span className="hidden sm:inline">Reportar Incidente</span>
-            <span className="sm:hidden">Reportar</span>
-          </Button>
-        </div>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={scrollToForm}
+          icon={<PlusCircle className="hidden h-4 w-4 sm:block" aria-hidden="true" />}
+        >
+          Reportar
+        </Button>
       </nav>
     </header>
   )

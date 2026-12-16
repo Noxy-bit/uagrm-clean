@@ -29,7 +29,7 @@ import {
 import { formatBytes } from '../lib/compressImage'
 
 const cleanOptionLabel = (label: string): string =>
-  label.replace(/^\p{Extended_Pictographic}+\s*/u, '')
+  label.replace(/^[\p{Extended_Pictographic}\u200d\ufe0f]+\s*/u, '')
 
 export default function ReportForm() {
   const [fieldErrors, setFieldErrors] = useState<ReportFieldErrors>(EMPTY_FIELD_ERRORS)
@@ -68,7 +68,7 @@ export default function ReportForm() {
       await startFlow((coords) => {
         setLocationCoords(coords.lat, coords.lon)
         clearFieldError('location')
-        toast.success('Ubicación y módulo verificados')
+        toast.success('Ubicación lista')
       })
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : 'Error al obtener permisos'
@@ -82,7 +82,7 @@ export default function ReportForm() {
       const file = await capturePhoto()
       if (file) {
         clearFieldError('photo')
-        toast.success('Fotografía optimizada y lista')
+        toast.success('Foto lista')
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Error al capturar la foto'
@@ -98,7 +98,7 @@ export default function ReportForm() {
     const result = await submitReport(photo)
 
     if (result.success) {
-      toast.success('Reporte enviado. El equipo operativo ya puede atenderlo.')
+      toast.success('¡Gracias! Tu reporte fue enviado.')
       resetCamera()
       setFieldErrors(EMPTY_FIELD_ERRORS)
       return
@@ -118,19 +118,19 @@ export default function ReportForm() {
 
   return (
     <>
-      <section className="py-16 px-4 sm:px-6 md:py-24" id="report-form">
+      <section className="scroll-mt-24 py-16 px-4 sm:px-6 md:py-24" id="report-form">
         <div className="mx-auto max-w-3xl">
           {/* Header */}
           <div className="mb-8 text-center md:mb-10">
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-white px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-primary shadow-xs">
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-white px-3.5 py-1 text-xs font-bold text-primary shadow-xs">
               <span className="h-1.5 w-1.5 rounded-full bg-secondary" />
-              Formulario Ciudadano · Sin Inicio de Sesión
+              Sin crear cuenta · Menos de 1 minuto
             </span>
-            <h2 className="mt-4 font-display text-3xl font-black tracking-tight text-primary md:text-4xl">
-              Reportar Incidente en el Campus
+            <h2 className="mt-4 font-display text-3xl font-black tracking-tight text-slate-950 md:text-4xl">
+              Reporta un problema
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-600 md:text-base">
-              Diseñado para completar con una mano desde tu celular en menos de un minuto.
+              Completa estos tres pasos desde tu celular. Tu reporte llega directo al equipo responsable.
             </p>
           </div>
 
@@ -146,8 +146,8 @@ export default function ReportForm() {
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-black text-white">
                   1
                 </span>
-                <h3 className="font-display text-sm font-extrabold uppercase tracking-wider text-slate-800">
-                  Identificación universitaria
+                <h3 className="font-display text-base font-extrabold text-slate-900">
+                  Tus datos
                 </h3>
               </div>
 
@@ -155,9 +155,9 @@ export default function ReportForm() {
                 <div>
                   <label
                     htmlFor="report-user-type"
-                    className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700"
+                    className="mb-1.5 block text-sm font-semibold text-slate-700"
                   >
-                    Vínculo universitario <span className="text-secondary">*</span>
+                    Soy <span className="text-secondary">*</span>
                   </label>
                   <select
                     id="report-user-type"
@@ -191,9 +191,9 @@ export default function ReportForm() {
                 <div>
                   <label
                     htmlFor="report-register-number"
-                    className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700"
+                    className="mb-1.5 block text-sm font-semibold text-slate-700"
                   >
-                    Nro. de registro <span className="text-secondary">*</span>
+                    Número de registro <span className="text-secondary">*</span>
                   </label>
                   <input
                     id="report-register-number"
@@ -228,15 +228,15 @@ export default function ReportForm() {
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-black text-white">
                   2
                 </span>
-                <h3 className="font-display text-sm font-extrabold uppercase tracking-wider text-slate-800">
-                  Detalle del incidente
+                <h3 className="font-display text-base font-extrabold text-slate-900">
+                  ¿Qué está pasando?
                 </h3>
               </div>
 
               <div>
                 <label
                   htmlFor="report-incident-type"
-                  className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700"
+                  className="mb-1.5 block text-sm font-semibold text-slate-700"
                 >
                   Tipo de problema <span className="text-secondary">*</span>
                 </label>
@@ -254,7 +254,7 @@ export default function ReportForm() {
                     clearFieldError('incidentType')
                   }}
                 >
-                  <option value="">Selecciona el tipo de incidente</option>
+                  <option value="">Selecciona el tipo de problema</option>
                   {INCIDENT_TYPES.filter((opt) => !opt.disabled).map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {cleanOptionLabel(opt.label)}
@@ -276,15 +276,15 @@ export default function ReportForm() {
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-black text-white">
                   3
                 </span>
-                <h3 className="font-display text-sm font-extrabold uppercase tracking-wider text-slate-800">
-                  Evidencia fotográfica y ubicación
+                <h3 className="font-display text-base font-extrabold text-slate-900">
+                  Foto y ubicación
                 </h3>
               </div>
 
               <div className="flex items-start gap-2.5 rounded-2xl border border-primary/15 bg-primary/[0.04] p-3.5 text-xs text-slate-700">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 <p className="leading-relaxed">
-                  Al tocar el recuadro solicitaremos tu <strong>GPS y cámara</strong>. El sistema sugerirá automáticamente el módulo más cercano de la Ciudad Universitaria.
+                  Al tocar el recuadro te pediremos permiso para usar la <strong>cámara y tu ubicación</strong>. Así sabremos en qué parte del campus está el problema.
                 </p>
               </div>
 
@@ -316,10 +316,10 @@ export default function ReportForm() {
                       <Camera className="h-7 w-7" aria-hidden="true" />
                     </div>
                     <span className="text-sm font-extrabold text-slate-900">
-                      {isCompressing ? 'Optimizando fotografía…' : 'Tocar para capturar foto y GPS'}
+                      {isCompressing ? 'Optimizando fotografía…' : 'Toca aquí para tomar la foto'}
                     </span>
                     <span className="text-xs text-slate-500">
-                      Cámara directa · Compresión automática para datos móviles
+                      La foto se aligera para gastar pocos datos
                     </span>
                   </div>
                 )}
@@ -357,10 +357,10 @@ export default function ReportForm() {
               <div>
                 <label
                   htmlFor="report-campus-zone"
-                  className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-700"
+                  className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-slate-700"
                 >
                   <Building2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                  Zona o módulo del campus (sugerido por GPS)
+                  Zona del campus (la sugerimos por ti)
                 </label>
                 <select
                   id="report-campus-zone"
@@ -368,7 +368,7 @@ export default function ReportForm() {
                   value={formData.campusZone}
                   onChange={(e) => updateFormData('campusZone', e.target.value)}
                 >
-                  <option value="">Detectar automáticamente / Sin especificar</option>
+                  <option value="">Detectar automáticamente</option>
                   {UAGRM_CAMPUS_ZONES.map((zone) => (
                     <option key={zone.id} value={zone.label}>
                       {zone.label}
@@ -382,9 +382,9 @@ export default function ReportForm() {
             <div>
               <label
                 htmlFor="report-description"
-                className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700"
+                className="mb-1.5 block text-sm font-semibold text-slate-700"
               >
-                Observaciones adicionales (opcional)
+                ¿Algo más que debamos saber? (opcional)
               </label>
               <textarea
                 id="report-description"
@@ -414,7 +414,7 @@ export default function ReportForm() {
               ) : (
                 <>
                   <Send className="h-5 w-5" aria-hidden="true" />
-                  Transmitir Reporte
+                  Enviar reporte
                 </>
               )}
             </button>
@@ -425,13 +425,13 @@ export default function ReportForm() {
                 className="flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-center text-sm font-bold text-emerald-800"
               >
                 <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
-                ¡Reporte registrado! El equipo operativo ya puede gestionarlo en el panel.
+                ¡Gracias! Tu reporte ya llegó al equipo responsable.
               </div>
             )}
 
-            <div className="flex items-center justify-center gap-2 pt-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="flex items-center justify-center gap-2 pt-1 text-center text-xs font-medium text-slate-500">
               <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span>Piloto FICCT · Plataforma integral UAGRM</span>
+              <span>Tu foto y tu registro solo los ve el personal autorizado de la UAGRM.</span>
             </div>
           </form>
         </div>

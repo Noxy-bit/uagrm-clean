@@ -37,7 +37,7 @@ export const PermissionModal = ({
               <Camera className="h-5 w-5 text-white/90" aria-hidden="true" />
             )}
             <h4 id="permission-modal-title" className="font-display text-base font-bold">
-              {step === 'location' ? 'Verificando ubicación GPS' : 'Capturar evidencia'}
+              {step === 'location' ? 'Buscando tu ubicación' : 'Toma la foto'}
             </h4>
           </div>
           <button
@@ -57,10 +57,10 @@ export const PermissionModal = ({
                 <MapPin className="h-8 w-8 animate-pulse" aria-hidden="true" />
               </div>
               <p className="text-sm font-semibold text-slate-800">
-                Solicitando coordenadas del campus
+                Pidiendo permiso de ubicación
               </p>
               <p className="mt-2 text-xs leading-relaxed text-slate-500">
-                Usamos tu GPS para identificar automáticamente el módulo más cercano y enviar a la brigada al punto exacto.
+                Así sabremos en qué parte del campus está el problema y el equipo podrá llegar directo.
               </p>
             </div>
           )}

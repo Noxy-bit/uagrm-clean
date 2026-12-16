@@ -43,7 +43,7 @@ Extender `supabase/schema.sql` de forma idempotente:
 | T1 | S1 | inline | done | `supabase/schema.sql` aplicado 2x (idempotente) + 5 grupos de pruebas SQL en Postgres 17 real vía Docker; ver L3 |
 | T2 | S2 | inline | done | `proxy.ts` + `@supabase/ssr` + `/login` + `/auth/callback` + guard `getAdminSession`; build y smoke HTTP reales; ver L4 |
 | T3 | S3 | inline | done | 4 rutas `/api/admin/**` + libs; `tsc` limpio, build verde y 46 checks E2E reales contra `next start` + mock wire-protocol; ver L5 |
-| T4 | S4 | inline | pending | — |
+| T4 | S4 | inline | done | `AdminPanel` + 3 vistas (resumen con KPIs/CSV, bandeja con foto firmada y flujo de estados, accesos solo superadmin); build verde y 19 checks de navegador reales (Chromium) en 3 roles y viewport móvil; ver L6 |
 | T5 | S5 | inline | pending | — |
 
 ## Log
@@ -119,3 +119,16 @@ Vamos a implementar la Fase 2 (Panel de Administración con acceso por Gmail y z
   - Páginas: `/admin` anónimo → login, admin renderiza panel, correo no autorizado con motivo, sesión autorizada salta el login.
 - Hallazgo corregido: el fixture del mock generaba `UAGRM-101` (3 chars, fuera del alfabeto real); se ajustó a códigos realistas de 4 chars (`UAGRM-2ACD`) para que la prueba de búsqueda valide el formato del contrato. No era defecto del producto.
 - Limitación: el mock valida el contrato HTTP/REST de la app, no Postgres/RLS reales (ya cubiertos en T1). El flujo Google real sigue pendiente de un proyecto Supabase (T5).
+
+### L6 — T4 evidence (2026-12-16)
+
+- Archivos: `src/app/admin/page.tsx` (server: sesión + catálogo real de facultades), `src/modules/admin/lib/ui.ts` (tipos cliente-seguros, `adminFetch`, formato, CSV con BOM y anti-inyección de fórmulas) y `src/modules/admin/components/{AdminPanel,SummaryView,ReportsView,ReportDetail,AccessView,ui}.tsx`.
+- Vistas por rol en una sola página con pestañas: Resumen (6 KPIs reales de `admin_report_stats`, desglose por estado/facultad/tipo y zonas, exportar CSV de todo el alcance), Reportes (filtros estado/tipo/zona/facultad/búsqueda con paginación server-side, tabla en desktop y tarjetas en móvil, modal con foto firmada de 60 s, zonificación y flujo de estados validado por rol) y Accesos (solo superadmin: alta por correo, cambio de rol/alcance y activación; errores del API como `LAST_SUPERADMIN` se muestran tal cual).
+- Reglas de rol en UI espejo del API: operador no ve resolver/rechazar ni puede reasignar facultad; autoridad con facultad solo asigna la propia; solo superadmin asigna cualquier facultad o deja "Sin asignar".
+- `npx tsc --noEmit` limpio. `npm run build` verde (las 4 rutas admin siguen dinámicas).
+- 19 checks de navegador real con Chromium headless (Playwright-core, fuera del repo) contra `next start` + mock Supabase, con cookies de sesión reales:
+  - Superadmin: KPIs 6/4/1, desgloses con nombres reales de facultad, bandeja de 6 filas, foto cargada desde Signed URL (`naturalWidth > 0`), PATCH pendiente→en revisión con banner y fila actualizada, alta de acceso `nuevo@gmail.com`, cero errores de página.
+  - Autoridad FICCT: KPIs solo 3, sin pestaña Accesos, bandeja sin reportes de otras facultades ni sin clasificar, reapertura de resuelto solo a "En revisión", select de facultad limitado a FICCT, cero errores.
+  - Operador en viewport móvil 390×844: layout de tarjetas (tabla oculta), modal con evidencia, sin opciones Resuelto/Rechazado y control de facultad de solo lectura, sin pestaña Accesos, cero errores.
+- Hallazgo del mock (no del producto): `storage-js` antepone la base de Storage al `signedURL`, igual que el servicio real; el mock ahora devuelve la ruta relativa y sirve un PNG, para que la prueba de `<img>` sea fiel.
+- Limitación: la suite de navegador usa el mock (sin Supabase real ni Postgres); la prueba manual end-to-end en el proyecto Supabase queda documentada en AUDITORIA.md (T5).

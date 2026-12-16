@@ -53,7 +53,7 @@ export default async function LoginPage({
           <span className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-md shadow-primary/20">
             <Building2 className="h-7 w-7" aria-hidden="true" />
           </span>
-          <p className="mb-1 font-display text-[11px] font-extrabold uppercase tracking-[0.22em] text-secondary">
+          <p className="mb-1 font-display text-[11px] font-extrabold uppercase tracking-[0.14em] text-secondary">
             Piloto FICCT · Campus Limpio UAGRM
           </p>
           <h1 className="font-display text-2xl font-black text-on-surface">

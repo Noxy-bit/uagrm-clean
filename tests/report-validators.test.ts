@@ -1,11 +1,18 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
+import {
+  ALLOWED_INCIDENT_TYPES,
+  TICKET_CODE_ALPHABET,
+  TICKET_CODE_PATTERN
+} from '../src/modules/report/lib/catalogs'
 import {
   ALLOWED_PHOTO_MIME_TYPES,
   DESCRIPTION_MAX_LENGTH,
   hasValidCoordinates,
   isAllowedPhotoMimeType,
+  isValidIncidentType,
   isValidRegisterNumber,
   sanitizeRegisterNumber,
   validateReportInput
@@ -31,6 +38,56 @@ test('validateReportInput accepts a complete valid report', () => {
     photo: '',
     location: ''
   })
+})
+
+test('incident_type catalog includes electrical and matches schema constraint', () => {
+  assert.equal(isValidIncidentType('electrical'), true)
+  assert.equal(
+    validateReportInput({ ...validInput, incidentType: 'electrical' }).isValid,
+    true
+  )
+
+  const schema = readFileSync('supabase/schema.sql', 'utf8')
+  const match = schema.match(
+    /constraint reports_incident_type_check\s+check\s*\(\s*incident_type in \(([^)]+)\)/i
+  )
+  assert.ok(match, 'reports_incident_type_check not found in supabase/schema.sql')
+
+  const schemaValues = [...match[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1])
+  assert.deepEqual(schemaValues.sort(), [...ALLOWED_INCIDENT_TYPES].sort())
+})
+
+test('ticket code alphabet excludes U and every character satisfies the schema regex', () => {
+  const schema = readFileSync('supabase/schema.sql', 'utf8')
+  const alphabetMatch = schema.match(
+    /alphabet constant text := '([A-Z0-9]+)'/
+  )
+  assert.ok(alphabetMatch, 'alphabet constant not found in supabase/schema.sql')
+
+  const sqlAlphabet = alphabetMatch[1]
+  assert.equal(sqlAlphabet, TICKET_CODE_ALPHABET)
+  assert.equal(sqlAlphabet.length, 31)
+  assert.equal(sqlAlphabet.includes('U'), false)
+
+  const checkMatch = schema.match(
+    /reports_ticket_code_format_check[\s\S]*?ticket_code ~ '([^']+)'/
+  )
+  assert.ok(checkMatch, 'reports_ticket_code_format_check not found in supabase/schema.sql')
+  const sqlRegex = new RegExp(checkMatch[1])
+
+  for (const ch of sqlAlphabet) {
+    const sample = `UAGRM-${ch.repeat(4)}`
+    assert.equal(
+      TICKET_CODE_PATTERN.test(sample),
+      true,
+      `Character ${ch} failed client TICKET_CODE_PATTERN`
+    )
+    assert.equal(
+      sqlRegex.test(sample),
+      true,
+      `Character ${ch} failed SQL reports_ticket_code_format_check`
+    )
+  }
 })
 
 test('coordinate zero is valid and does not look like a missing permission', () => {

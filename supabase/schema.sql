@@ -26,7 +26,7 @@ create table if not exists public.reports (
     check (register_number ~ '^[0-9]{9}$'),
   incident_type text not null
     constraint reports_incident_type_check
-    check (incident_type in ('waste', 'bathroom', 'lighting', 'furniture', 'other')),
+    check (incident_type in ('waste', 'bathroom', 'lighting', 'furniture', 'electrical', 'other')),
   description text
     constraint reports_description_length_check
     check (description is null or char_length(description) <= 500),
@@ -179,10 +179,16 @@ alter table public.reports
 alter table public.reports
   add column if not exists resolved_at timestamptz;
 
--- Constraints (idempotentes: se crean solo si no existen).
+-- Constraints (idempotentes: se crean o actualizan sin romper bases existentes).
 
 do $$
 begin
+  alter table public.reports
+    drop constraint if exists reports_incident_type_check;
+  alter table public.reports
+    add constraint reports_incident_type_check
+    check (incident_type in ('waste', 'bathroom', 'lighting', 'furniture', 'electrical', 'other'));
+
   if not exists (
     select 1 from pg_constraint
     where conname = 'reports_ticket_code_format_check'
@@ -255,7 +261,7 @@ language plpgsql
 volatile
 as $$
 declare
-  alphabet constant text := '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  alphabet constant text := '23456789ABCDEFGHJKLMNPQRSTVWXYZ';
   candidate text;
   attempt integer := 0;
 begin

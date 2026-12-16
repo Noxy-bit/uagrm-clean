@@ -14,6 +14,7 @@ export interface ReportData {
 export interface ReportResponse {
   success: boolean
   reportId?: string
+  ticketCode?: string | null
   photoPath?: string
   photoSizeBytes?: number
   campusZone?: string | null

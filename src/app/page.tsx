@@ -2,9 +2,6 @@ import Navbar from '@/app/components/layout/Navbar'
 import Footer from '@/app/components/layout/Footer'
 import Hero from '@/sections/Hero'
 import CampusStatusSection from '@/sections/CampusStatusSection'
-import ProblemSection from '@/sections/ProblemSection'
-import HowItWorks from '@/sections/HowItWorks'
-import FinalCTA from '@/sections/FinalCTA'
 import ReportForm from '@/modules/report/components/ReportForm'
 import { resolveHeroCampusImage } from '@/lib/campusImages'
 import { getPublicCampusStats } from '@/modules/report/lib/publicStats'
@@ -18,15 +15,14 @@ export default async function Home() {
   ])
 
   return (
-    <main className="relative overflow-x-clip bg-mesh pt-24">
+    <div className="min-h-screen bg-mesh">
       <Navbar />
-      <Hero campusPhotoSrc={campusPhotoSrc} />
-      <HowItWorks />
-      <ProblemSection />
-      <ReportForm />
-      <CampusStatusSection stats={stats} />
-      <FinalCTA />
+      <main className="relative overflow-x-clip">
+        <Hero campusPhotoSrc={campusPhotoSrc} />
+        <ReportForm />
+        <CampusStatusSection stats={stats} />
+      </main>
       <Footer />
-    </main>
+    </div>
   )
 }

@@ -164,21 +164,25 @@ export async function POST(request: Request) {
     return errorResponse(502, 'STORAGE_FAILED', `No se pudo guardar la imagen: ${uploadError.message}`)
   }
 
-  const { error: insertError } = await supabase.from(REPORTS_TABLE).insert({
-    id: reportId,
-    user_type: userType,
-    register_number: registerNumber,
-    incident_type: incidentType,
-    description: description === '' ? null : description,
-    latitude,
-    longitude,
-    campus_zone: resolvedZone,
-    faculty_code: resolvedFaculty,
-    photo_path: photoPath,
-    photo_mime_type: photo.type,
-    photo_size_bytes: photo.size,
-    status: 'pending'
-  })
+  const { data: insertedRow, error: insertError } = await supabase
+    .from(REPORTS_TABLE)
+    .insert({
+      id: reportId,
+      user_type: userType,
+      register_number: registerNumber,
+      incident_type: incidentType,
+      description: description === '' ? null : description,
+      latitude,
+      longitude,
+      campus_zone: resolvedZone,
+      faculty_code: resolvedFaculty,
+      photo_path: photoPath,
+      photo_mime_type: photo.type,
+      photo_size_bytes: photo.size,
+      status: 'pending'
+    })
+    .select('ticket_code')
+    .single()
 
   if (insertError) {
     // Do not leave an orphan object behind.
@@ -186,10 +190,14 @@ export async function POST(request: Request) {
     return errorResponse(502, 'DATABASE_FAILED', `No se pudo registrar el reporte: ${insertError.message}`)
   }
 
+  const ticketCode =
+    (insertedRow as { ticket_code?: string | null } | null)?.ticket_code ?? null
+
   return NextResponse.json(
     {
       success: true,
       reportId,
+      ticketCode,
       photoPath,
       photoSizeBytes: photo.size,
       campusZone: resolvedZone,

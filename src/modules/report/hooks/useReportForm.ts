@@ -32,6 +32,7 @@ export interface SubmitReportResult {
   error?: string
   fields?: ReportFieldErrors
   campusZone?: string | null
+  ticketCode?: string | null
 }
 
 export const useReportForm = () => {
@@ -39,12 +40,17 @@ export const useReportForm = () => {
   const [location, setLocation] = useState<Coordinates>(EMPTY_LOCATION)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [submittedTicketCode, setSubmittedTicketCode] = useState<string | null>(null)
 
   const updateFormData = (field: keyof ReportFormState, value: string) => {
+    setSubmitted(false)
+    setSubmittedTicketCode(null)
     setFormData((previous) => ({ ...previous, [field]: value }))
   }
 
   const setLocationCoords = (lat: number, lon: number) => {
+    setSubmitted(false)
+    setSubmittedTicketCode(null)
     setLocation({ lat, lon })
     const match = findNearestCampusZone(lat, lon)
     if (match.isWithinCampus) {
@@ -91,12 +97,17 @@ export const useReportForm = () => {
         photo
       )
 
+      const ticketCode = response.ticketCode ?? null
       setSubmitted(true)
+      setSubmittedTicketCode(ticketCode)
       setFormData(EMPTY_FORM)
       setLocation(EMPTY_LOCATION)
-      setTimeout(() => setSubmitted(false), 5000)
 
-      return { success: true, campusZone: response.campusZone ?? null }
+      return {
+        success: true,
+        campusZone: response.campusZone ?? null,
+        ticketCode
+      }
     } catch (error) {
       if (error instanceof ReportSubmissionError) {
         return { success: false, error: error.message, fields: error.fields }
@@ -114,6 +125,7 @@ export const useReportForm = () => {
     setFormData(EMPTY_FORM)
     setLocation(EMPTY_LOCATION)
     setSubmitted(false)
+    setSubmittedTicketCode(null)
   }
 
   return {
@@ -121,6 +133,7 @@ export const useReportForm = () => {
     location,
     isSubmitting,
     submitted,
+    submittedTicketCode,
     updateFormData,
     setLocationCoords,
     submitReport,

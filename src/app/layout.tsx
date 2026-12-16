@@ -41,7 +41,7 @@ export default function RootLayout({
       <body className="bg-surface text-on-surface antialiased selection:bg-primary selection:text-white">
         {children}
         <Toaster
-          position="top-center"
+          position="bottom-center"
           reverseOrder={false}
           toastOptions={{
             duration: 4000,

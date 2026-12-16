@@ -117,7 +117,7 @@ export const formatHours = (value: number | null | undefined): string => {
 
 export const incidentTypeLabel = (value: string): string => {
   const label = INCIDENT_TYPES.find((option) => option.value === value)?.label ?? value
-  return label.replace(/^\p{Extended_Pictographic}+\s*/u, '')
+  return label.replace(/^[\p{Extended_Pictographic}\u200d\ufe0f]+\s*/u, '')
 }
 
 export const scopeLabel = (

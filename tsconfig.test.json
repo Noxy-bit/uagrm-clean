@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "outDir": ".test-dist",
+    "rootDir": ".",
+    "types": ["node"]
+  },
+  "include": [
+    "tests/**/*.test.ts",
+    "src/modules/report/lib/catalogs.ts",
+    "src/modules/report/lib/campusZones.ts",
+    "src/modules/report/lib/validators.ts",
+    "src/modules/admin/lib/catalogs.ts",
+    "src/modules/admin/lib/scope.ts",
+    "src/modules/admin/lib/validation.ts"
+  ]
+}

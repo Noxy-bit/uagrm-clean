@@ -19,6 +19,16 @@ export const REGISTER_NUMBER_PATTERN = /^\d{9}$/
 export const REGISTER_NUMBER_LENGTH = 9
 export const DESCRIPTION_MAX_LENGTH = 500
 
+/** Exact image encodings accepted by the database constraint and Storage bucket. */
+export const ALLOWED_PHOTO_MIME_TYPES: ReadonlySet<string> = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp'
+])
+
+export const isAllowedPhotoMimeType = (value: string): boolean =>
+  ALLOWED_PHOTO_MIME_TYPES.has(value)
+
 export type ReportField = 'userType' | 'registerNumber' | 'incidentType' | 'photo' | 'location'
 export type ReportFieldErrors = Record<ReportField, string>
 

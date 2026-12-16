@@ -10,6 +10,7 @@ import { NextResponse } from 'next/server'
 
 import {
   DESCRIPTION_MAX_LENGTH,
+  isAllowedPhotoMimeType,
   validateReportInput,
   type ReportFieldErrors
 } from '@/modules/report/lib/validators'
@@ -92,8 +93,12 @@ export async function POST(request: Request) {
     return errorResponse(422, 'MISSING_PHOTO', 'El reporte requiere una fotografía')
   }
 
-  if (!photo.type.startsWith('image/')) {
-    return errorResponse(415, 'UNSUPPORTED_MEDIA_TYPE', 'La evidencia debe ser una imagen')
+  if (!isAllowedPhotoMimeType(photo.type)) {
+    return errorResponse(
+      415,
+      'UNSUPPORTED_MEDIA_TYPE',
+      'La evidencia debe ser una imagen JPEG, PNG o WebP'
+    )
   }
 
   if (photo.size > MAX_UPLOAD_BYTES) {
@@ -110,6 +115,29 @@ export async function POST(request: Request) {
       'DESCRIPTION_TOO_LONG',
       `Las observaciones no pueden superar ${DESCRIPTION_MAX_LENGTH} caracteres`
     )
+  }
+
+  // --- Canonical campus zoning ---------------------------------------------
+  let resolvedZone: string | null = requestedZone || null
+  let resolvedFaculty: string | null = null
+
+  if (resolvedZone) {
+    const matchedZone = findCampusZoneByLabel(resolvedZone)
+    if (!matchedZone) {
+      return errorResponse(
+        422,
+        'INVALID_CAMPUS_ZONE',
+        'La zona del campus seleccionada no pertenece al catálogo UAGRM.'
+      )
+    }
+    resolvedZone = matchedZone.label
+    resolvedFaculty = matchedZone.facultyCode
+  } else {
+    const nearest = findNearestCampusZone(latitude, longitude)
+    if (nearest.isWithinCampus) {
+      resolvedZone = nearest.zone.label
+      resolvedFaculty = nearest.zone.facultyCode
+    }
   }
 
   // --- Persistence --------------------------------------------------------
@@ -134,23 +162,6 @@ export async function POST(request: Request) {
 
   if (uploadError) {
     return errorResponse(502, 'STORAGE_FAILED', `No se pudo guardar la imagen: ${uploadError.message}`)
-  }
-
-  let resolvedZone: string | null = requestedZone || null
-  let resolvedFaculty: string | null = null
-
-  if (resolvedZone) {
-    const matchedZone = findCampusZoneByLabel(resolvedZone)
-    if (matchedZone) {
-      resolvedZone = matchedZone.label
-      resolvedFaculty = matchedZone.facultyCode
-    }
-  } else {
-    const nearest = findNearestCampusZone(latitude, longitude)
-    if (nearest.isWithinCampus) {
-      resolvedZone = nearest.zone.label
-      resolvedFaculty = nearest.zone.facultyCode
-    }
   }
 
   const { error: insertError } = await supabase.from(REPORTS_TABLE).insert({

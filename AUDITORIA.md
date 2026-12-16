@@ -596,6 +596,65 @@ Esquema versionado en `supabase/schema.sql` (idempotente): tabla `public.reports
 
 ---
 
+## 7. Fase 2 — Panel de administración con Google OAuth (entregable y checklist)
+
+### 7.1 Qué se implementó
+
+| Pieza | Archivos |
+|---|---|
+| Esquema | `supabase/schema.sql`: `ticket_code` (`UAGRM-XXXX`, generado por trigger), `campus_zone`, `faculty_code`, `resolution_note`, `resolved_at`; tabla `admin_users`; catálogo `faculties` (seed **provisional**, verificar en Fase 3); RLS por facultad; RPC `admin_report_stats`. |
+| Autenticación | `src/proxy.ts` (Next 16, refresco de sesión + corte de anónimos), `src/app/login`, `src/app/auth/{callback,signout}`, `getAdminSession()` server-side contra `admin_users`. |
+| API | `GET /api/admin/reports` (filtros + KPIs), `PATCH /api/admin/reports/[id]` (estado/nota/zona/facultad por rol), `GET /api/admin/reports/[id]/photo` (Signed URL de 60 s), `GET/POST/PATCH /api/admin/users` (solo `superadmin`). |
+| UI | `/admin` con pestañas adaptadas al rol: Resumen (KPIs reales + desglose + CSV), Reportes (filtros, paginación, evidencia firmada, flujo de estados), Accesos (solo `superadmin`). Responsive: tabla en escritorio, tarjetas en móvil. |
+
+Reglas de rol: cualquier rol hace triage (`in_review` / `needs_triage`); solo `autoridad` y `superadmin` resuelven o rechazan y deben registrar nota; solo `superadmin` gestiona accesos y puede asignar cualquier facultad; una `autoridad` con facultad solo asigna la propia; un `operador` no reasigna. Siempre debe quedar al menos un `superadmin` activo (guard `LAST_SUPERADMIN`). El bucket `reports` sigue privado: la foto solo se entrega como URL firmada de 60 segundos tras validar sesión y alcance.
+
+### 7.2 Configuración de Google OAuth en Supabase
+
+1. **Google Cloud Console** (`https://console.cloud.google.com`):
+   - Crear un proyecto (o reutilizar uno) y configurar la pantalla de consentimiento OAuth (tipo *External*; en pruebas alcanza con agregar los correos como *Test users*).
+   - **Credentials → Create credentials → OAuth client ID → Web application**.
+   - En *Authorized redirect URIs* agregar exactamente: `https://<project-ref>.supabase.co/auth/v1/callback` (el `<project-ref>` sale de la URL del proyecto Supabase).
+   - Guardar el **Client ID** y el **Client Secret**.
+2. **Supabase Dashboard → Authentication → Sign In / Providers → Google**: habilitarlo y pegar Client ID y Client Secret.
+3. **Authentication → URL Configuration**:
+   - *Site URL*: la URL pública de la app (por ejemplo `https://campus-limpio-uagrm.vercel.app`).
+   - *Redirect URLs*: agregar `https://<dominio-de-la-app>/auth/callback` y, para desarrollo, `http://localhost:3000/auth/callback`.
+4. **Esquema**: ejecutar `supabase/schema.sql` completo en el **SQL Editor** (es idempotente; incluye todo lo de Fase 1 y Fase 2).
+5. **Primer `superadmin`**: iniciar sesión una vez con Google (crea el usuario en `auth.users`) y luego ejecutar en el SQL Editor, reemplazando correo y nombre:
+
+   ```sql
+   insert into public.admin_users (email, full_name, role, faculty_scope)
+   values ('tu.correo@gmail.com', 'Nombre Apellido', 'superadmin', 'ALL')
+   on conflict (email) do update
+     set role = 'superadmin', is_active = true;
+   ```
+
+   Sin esta fila el login funciona pero `/admin` responde "correo no autorizado" (el acceso lo decide la tabla, no Google).
+6. **Variables de entorno**: no hay variables nuevas. Se usan las mismas de §6.4; `SUPABASE_SERVICE_ROLE_KEY` es obligatoria porque el panel valida `admin_users` y firma las fotos desde el servidor.
+7. **Uso**: entrar a `/login` → "Iniciar sesión con Google" → si el correo está activo en `admin_users`, redirige a `/admin`; si no, vuelve a `/login` con el motivo (`unauthorized`, `inactive`, `config`).
+
+### 7.3 Checklist de verificación en un proyecto Supabase real
+
+- [ ] `supabase/schema.sql` corre dos veces seguidas sin errores y sin duplicar datos.
+- [ ] Login con un correo autorizado llega a `/admin`; un correo no listado ve el mensaje claro de "no autorizado".
+- [ ] Sin sesión, `GET /admin` redirige a `/login` y `GET /api/admin/reports` responde `401`.
+- [ ] La pestaña Reportes muestra la evidencia con una URL firmada que expira en 60 segundos (recargar la consola de red y comprobar que el bucket no es público).
+- [ ] `PATCH` de estado respeta las transiciones y exige nota al resolver/rechazar; un `operador` recibe `403 FORBIDDEN`.
+- [ ] Una `autoridad` con `faculty_scope` solo ve y modifica su facultad; los reportes sin facultad solo los ve un alcance global.
+- [ ] Solo `superadmin` ve la pestaña Accesos; intentar degradar/desactivar al último `superadmin` devuelve `409 LAST_SUPERADMIN`.
+- [ ] Exportar CSV abre correctamente en Excel/LibreOffice (incluye BOM UTF-8).
+
+**Verificación ejecutada en este repo (sin proyecto Supabase real):**
+
+- `npx tsc --noEmit` y `npm run build` en verde con las rutas `/admin` y `/api/admin/**` dinámicas.
+- `supabase/schema.sql` aplicado dos veces sobre Postgres 17 real (contenedor Docker con stubs de `auth.jwt()` y roles de Supabase): idempotente, con pruebas de ticket único, `resolved_at`, constraints, KPIs y la matriz completa de RLS por rol.
+- API: 46 comprobaciones E2E contra `next start` + mock del wire-protocol de Supabase (Auth, PostgREST, RPC y Storage) — gates de sesión, alcance por facultad, paginación, búsqueda saneada, reglas de rol/transición, foto firmada y CRUD de accesos con `LAST_SUPERADMIN`.
+- UI: 19 comprobaciones en Chromium real (Playwright) para superadmin, autoridad FICCT y operador en viewport móvil: KPIs, desgloses, bandeja, evidencia `<img>`, PATCH de estado, alta de acceso, pestañas por rol y layout responsive.
+- El flujo completo de Google (consentimiento, intercambio PKCE y rechazo de correo no autorizado) es la única pieza que requiere el proyecto Supabase real: cubierto por el checklist anterior.
+
+---
+
 ## Conclusión
 
 El proyecto **no falla por un bug sutil**: falla porque el punto de integración con el backend nunca se implementó. `reportService.ts:34` apunta a un dominio de ejemplo y el `catch` lo esconde tras un mensaje genérico.
@@ -603,3 +662,5 @@ El proyecto **no falla por un bug sutil**: falla porque el punto de integración
 Lo anterior es una buena noticia: el 80% del trabajo bien hecho ya está (módulo `report` con separación de responsabilidades, captura de cámara, flujo de permisos, tokens de diseño). Lo que falta es lo que no se ve en una demo: persistencia, identidad y validación. Y sobre todo, la compresión de fotos, que es la diferencia entre operar gratis y romper el límite de Vercel en el primer día de uso real.
 
 **Estado de la verificación:** la sección §1–§5 es auditoría estática sobre el commit `083addb`. La Fase 0 ya se implementó y se verificó ejecutando `npm install`, `npx tsc --noEmit`, `npm run build` y un smoke test de los 6 casos del intake (§6.3). Lo que sigue sin verificarse en runtime es el camino feliz de persistencia: requiere el esquema de Supabase de §6.5, que es trabajo de la Fase 1.
+
+**Actualización Fase 2:** el panel administrativo con Google OAuth ya está implementado. Su contrato, la configuración de Google/Supabase y el checklist de aceptación están en §7; la verificación local cubre typecheck, build, esquema SQL real, API E2E y navegador. La única pieza pendiente es la prueba manual del flujo Google completo en un proyecto Supabase con el proveedor habilitado.

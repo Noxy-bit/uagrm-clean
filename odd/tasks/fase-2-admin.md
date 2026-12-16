@@ -44,7 +44,7 @@ Extender `supabase/schema.sql` de forma idempotente:
 | T2 | S2 | inline | done | `proxy.ts` + `@supabase/ssr` + `/login` + `/auth/callback` + guard `getAdminSession`; build y smoke HTTP reales; ver L4 |
 | T3 | S3 | inline | done | 4 rutas `/api/admin/**` + libs; `tsc` limpio, build verde y 46 checks E2E reales contra `next start` + mock wire-protocol; ver L5 |
 | T4 | S4 | inline | done | `AdminPanel` + 3 vistas (resumen con KPIs/CSV, bandeja con foto firmada y flujo de estados, accesos solo superadmin); build verde y 19 checks de navegador reales (Chromium) en 3 roles y viewport móvil; ver L6 |
-| T5 | S5 | inline | pending | — |
+| T5 | S5 | inline | done | `AUDITORIA.md` §7 (pasos Google Cloud + Supabase, variables, checklist real) y §7.3/Conclusión con la verificación; build final verde y commits atómicos; ver L7 |
 
 ## Log
 
@@ -132,3 +132,11 @@ Vamos a implementar la Fase 2 (Panel de Administración con acceso por Gmail y z
   - Operador en viewport móvil 390×844: layout de tarjetas (tabla oculta), modal con evidencia, sin opciones Resuelto/Rechazado y control de facultad de solo lectura, sin pestaña Accesos, cero errores.
 - Hallazgo del mock (no del producto): `storage-js` antepone la base de Storage al `signedURL`, igual que el servicio real; el mock ahora devuelve la ruta relativa y sirve un PNG, para que la prueba de `<img>` sea fiel.
 - Limitación: la suite de navegador usa el mock (sin Supabase real ni Postgres); la prueba manual end-to-end en el proyecto Supabase queda documentada en AUDITORIA.md (T5).
+
+### L7 — T5 evidence (2026-12-16)
+
+- `AUDITORIA.md` §7 nueva: qué se implementó (esquema, auth, API, UI con reglas de rol), pasos de Google Cloud Console (consentimiento, OAuth client, redirect URI `https://<ref>.supabase.co/auth/v1/callback`), habilitación en Supabase, URL Configuration (Site URL + `/auth/callback` local y producción), ejecución idempotente de `schema.sql`, `INSERT` del primer `superadmin`, reutilización de las variables de §6.4 sin altas nuevas, y checklist de aceptación en proyecto real.
+- §7.3 resume la verificación local real ejecutada: esquema 2x en Postgres 17, 46 checks E2E de API, 19 checks de navegador en 3 roles y viewport móvil, `tsc` y build verdes; el flujo Google completo queda como única prueba manual pendiente.
+- Conclusión actualizada con el estado de Fase 2.
+- Verificación final: `npx tsc --noEmit` limpio y `npm run build` verde después de todos los cambios.
+- Commits de la feature en `feat/mejoras-uagrm`: `ff98599` (schema), `8b21daf` (doc), `e943adc` (auth), `ef244e6` (API), `710eef5` (UI), cierre documental de este paso. Sin push ni PR: decisión del usuario.

@@ -41,7 +41,7 @@ Extender `supabase/schema.sql` de forma idempotente:
 | ID | Spec | Route | Status | Evidence |
 |----|------|-------|--------|----------|
 | T1 | S1 | inline | done | `supabase/schema.sql` aplicado 2x (idempotente) + 5 grupos de pruebas SQL en Postgres 17 real vía Docker; ver L3 |
-| T2 | S2 | inline | pending | — |
+| T2 | S2 | inline | done | `proxy.ts` + `@supabase/ssr` + `/login` + `/auth/callback` + guard `getAdminSession`; build y smoke HTTP reales; ver L4 |
 | T3 | S3 | inline | pending | — |
 | T4 | S4 | inline | pending | — |
 | T5 | S5 | inline | pending | — |
@@ -91,3 +91,16 @@ Vamos a implementar la Fase 2 (Panel de Administración con acceso por Gmail y z
   - T-05: RLS real por rol: autoridad FICCT ve 2 reportes, solo su propia fila en `admin_users`, 17 facultades, `UPDATE` afecta 0 filas e `INSERT` lanza `insufficient_privilege`; superadmin ve 6; admin inactivo y desconocido ven 0; `anon` ve 0 y no puede insertar.
 - Hallazgo corregido: el comentario del alfabeto decía que excluía `L`, pero el alfabeto y el CHECK sí la incluyen; ambos coherentes ahora con el comentario.
 - Limitación: no hay Postgres/Supabase local ni CLI `supabase`; la verificación descrita es la máxima posible sin credenciales. La aplicación final en el proyecto Supabase se documenta en AUDITORIA.md.
+
+### L4 — T2 evidence (2026-12-16)
+
+- Archivos: `src/proxy.ts` (Next 16, export `proxy`), `src/modules/admin/lib/{publicEnv,supabaseServer,supabaseBrowser,auth,catalogs}.ts`, `src/modules/admin/components/LoginButton.tsx`, `src/app/login/page.tsx`, `src/app/auth/{callback,signout}/route.ts`, `src/app/admin/{layout,page}.tsx`.
+- Autorización: `getAdminSession()` valida `auth.getUser()` y luego exige fila activa en `public.admin_users`; `/admin` redirige a `/login` con motivo, `/api/admin/**` responde 401/403/503. El `proxy` solo refresca sesión y corta anónimos; la decisión de rol/alcance es server-side.
+- `npx tsc --noEmit` sin errores. `npm run build` verde (Next 16.2.7, `/login`, `/admin`, `/auth/*` dinámicos; proxy registrado).
+- Smoke HTTP real contra `next start -p 3001` sin variables de entorno (sin Supabase):
+  - `GET /admin` → 307 `/login?next=%2Fadmin`.
+  - `GET /api/admin/reports` → 503 (proxy sin configuración).
+  - `GET /login` → 200 y contiene "Iniciar sesión con Google".
+  - `GET /auth/callback` sin `code` → 307 `/login?error=callback`.
+  - `GET /auth/signout` → 405; `POST` → 303 `/login`.
+- Limitación: el flujo real de Google (consentimiento, intercambio PKCE y rechazo de correo no autorizado) requiere un proyecto Supabase con Google habilitado; se documenta el paso a paso en AUDITORIA.md (T5) y queda como prueba manual pendiente.

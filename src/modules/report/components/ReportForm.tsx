@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import {
   AlertCircle,
@@ -58,6 +58,7 @@ const ERROR_ORDER: readonly ReportField[] = [
 export default function ReportForm() {
   const [fieldErrors, setFieldErrors] = useState<ReportFieldErrors>(EMPTY_FIELD_ERRORS)
   const fieldRefs = useRef<Partial<Record<ReportField, HTMLElement | null>>>({})
+  const [focusErrors, setFocusErrors] = useState<ReportFieldErrors | null>(null)
 
   const {
     formData,
@@ -89,15 +90,16 @@ export default function ReportForm() {
     setFieldErrors((prev) => ({ ...prev, [field]: '' }))
   }
 
-  const scrollToFirstError = (errors: ReportFieldErrors) => {
-    const firstField = ERROR_ORDER.find((field) => errors[field] !== '')
+  useEffect(() => {
+    if (!focusErrors) return
+    const firstField = ERROR_ORDER.find((field) => focusErrors[field] !== '')
     if (!firstField) return
     const target =
       fieldRefs.current[firstField] ??
       (firstField === 'location' ? fieldRefs.current.photo : null)
     target?.querySelector<HTMLElement>('input, select, button, textarea')?.focus({ preventScroll: true })
     target?.scrollIntoView({ block: 'center' })
-  }
+  }, [focusErrors])
 
   const handleStartFlow = async () => {
     try {
@@ -146,7 +148,7 @@ export default function ReportForm() {
 
     if (result.fields) {
       setFieldErrors(result.fields)
-      scrollToFirstError(result.fields)
+      setFocusErrors({ ...result.fields })
     }
 
     toast.error(result.error ?? 'No se pudo enviar el reporte')

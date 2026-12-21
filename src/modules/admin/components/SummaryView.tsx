@@ -22,6 +22,7 @@ import { REPORT_STATUS_OPTIONS } from '@/modules/admin/lib/catalogs'
 import { buildReportsCsv, csvWithBom } from '@/modules/admin/lib/csv'
 import type { AdminReport } from '@/modules/admin/lib/reports'
 import {
+  AdminApiError,
   adminFetch,
   errorMessage,
   formatHours,
@@ -239,7 +240,7 @@ export function SummaryView({ admin, faculties }: SummaryViewProps) {
       } while (page <= totalPages && page <= 100)
 
       if (page <= totalPages) {
-        throw new Error('La exportación supera 10 000 reportes. No se descargó un archivo parcial.')
+        throw new AdminApiError(422, 'EXPORT_LIMIT_EXCEEDED', 'La exportación supera 10 000 reportes. No se descargó un archivo parcial.')
       }
 
       const csv = csvWithBom(buildReportsCsv(collected))

@@ -57,13 +57,12 @@ export async function POST(request: Request) {
   const forwarded = process.env.VERCEL === '1'
     ? request.headers.get('x-vercel-forwarded-for')?.trim()
     : null
-  const retryAfter = intakeRateLimit(forwarded && isIP(forwarded) ? forwarded : null)
-  if (retryAfter) {
-    return NextResponse.json<ErrorBody>(
-      { success: false, code: 'RATE_LIMITED', error: 'Demasiadas solicitudes. Espera un minuto antes de volver a intentar.' },
-      { status: 429, headers: { 'Retry-After': String(retryAfter), 'Cache-Control': 'no-store' } }
-    )
-  }
+  const rateLimited = (retryAfter: number) => NextResponse.json<ErrorBody>(
+    { success: false, code: 'RATE_LIMITED', error: 'Demasiadas solicitudes. Espera un minuto antes de volver a intentar.' },
+    { status: 429, headers: { 'Retry-After': String(retryAfter), 'Cache-Control': 'no-store' } }
+  )
+  const addressLimit = intakeRateLimit.byAddress(forwarded && isIP(forwarded) ? forwarded : null)
+  if (addressLimit) return rateLimited(addressLimit)
 
   let formData: FormData
   try {
@@ -154,6 +153,9 @@ export async function POST(request: Request) {
       resolvedFaculty = nearest.zone.facultyCode
     }
   }
+
+  const validatedLimit = intakeRateLimit.validated()
+  if (validatedLimit) return rateLimited(validatedLimit)
 
   // --- Persistence --------------------------------------------------------
   const supabase = getSupabaseAdmin()

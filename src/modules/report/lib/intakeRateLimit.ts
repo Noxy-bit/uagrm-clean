@@ -5,7 +5,7 @@ export function createIntakeRateLimit() {
   let total = 0
   const perAddress = new Map<string, number>()
 
-  return (address: string | null, now = Date.now()): number => {
+  const take = (address: string | null, validated: boolean, now: number): number => {
     if (now >= expiresAt) {
       expiresAt = now + WINDOW_MS
       total = 0
@@ -13,11 +13,15 @@ export function createIntakeRateLimit() {
     }
 
     const count = address ? perAddress.get(address) ?? 0 : 0
-    if (total >= 60 || (address && count >= 6)) {
+    if (validated ? total >= 60 : Boolean(address && count >= 6)) {
       return Math.max(1, Math.ceil((expiresAt - now) / 1000))
     }
-    total += 1
-    if (address) perAddress.set(address, count + 1)
+    if (validated) total += 1
+    else if (address) perAddress.set(address, count + 1)
     return 0
+  }
+  return {
+    byAddress: (address: string | null, now = Date.now()) => take(address, false, now),
+    validated: (now = Date.now()) => take(null, true, now)
   }
 }

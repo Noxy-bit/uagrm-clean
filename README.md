@@ -33,4 +33,11 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
+`POST /api/reports` limita la entrada antes de leer la evidencia: un máximo de
+60 intentos por minuto por proceso. En Vercel aplica, además, 6 intentos por
+minuto por IP indicada por el proxy de Vercel. Al exceder el límite devuelve
+HTTP 429 con `Retry-After`. Los contadores no se comparten entre réplicas; para
+un servidor público con varias instancias, configura un límite adicional en la
+entrada de red.
+
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

@@ -3,7 +3,7 @@
 //
 // Updates status, resolution note, campus zone and (when the role allows it)
 // the faculty assignment. Role rules:
-//   * every admin role may triage (in_review / needs_triage / pending)
+//   * every admin role may triage within the allowed transitions
 //   * only `superadmin` / `autoridad` may resolve or reject, and both require a
 //     resolution note
 //   * only `superadmin` may assign any faculty; a scoped `autoridad` may only
@@ -17,6 +17,7 @@ import {
   canClearFacultyAssignment
 } from '@/modules/admin/lib/scope'
 import {
+  canEditResolutionNote,
   canResolveReports,
   statusLabel,
   statusRequiresResolutionNote
@@ -48,6 +49,7 @@ const ALLOWED_KEYS = new Set([
 
 interface ExistingReport {
   id: string
+  revision: number
   status: string
   faculty_code: string | null
   resolution_note: string | null
@@ -98,7 +100,7 @@ export async function PATCH(
 
   const { data: existingRow, error: readError } = await supabase
     .from(REPORTS_TABLE)
-    .select('id, status, faculty_code, resolution_note')
+    .select('id, revision, status, faculty_code, resolution_note')
     .eq('id', id)
     .maybeSingle()
 
@@ -145,6 +147,9 @@ export async function PATCH(
   }
 
   if ('resolution_note' in input) {
+    if (!canEditResolutionNote(admin.role, existing.status)) {
+      return adminError(403, 'FORBIDDEN', 'Tu rol no puede cambiar la nota de un reporte cerrado.')
+    }
     const note = normalizeResolutionNote(input.resolution_note)
     if (note === undefined) {
       return adminError(
@@ -246,12 +251,17 @@ export async function PATCH(
     .from(REPORTS_TABLE)
     .update(update)
     .eq('id', id)
+    .eq('revision', existing.revision)
     .select(REPORT_SELECT_COLUMNS)
-    .single()
+    .maybeSingle()
 
   if (updateError) {
     console.error('[admin/reports/:id] update failed:', updateError.message)
     return adminError(502, 'DATABASE_FAILED', 'No se pudo actualizar el reporte.')
+  }
+
+  if (!updatedRow) {
+    return adminError(409, 'REPORT_CHANGED', 'El reporte cambió. Actualiza la lista antes de volver a intentarlo.')
   }
 
   return adminJson({

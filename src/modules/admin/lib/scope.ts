@@ -14,8 +14,7 @@ export const hasGlobalScope = (admin: AdminScope): boolean =>
   admin.faculty_scope === 'ALL'
 
 /**
- * Defense in depth on top of the `reports_admin_select` RLS policy: a scoped
- * authority can only reach reports of its own faculty. Unclassified reports
+ * A scoped admin can only reach reports of its own faculty. Unclassified reports
  * (faculty_code null) are visible only to global scopes.
  */
 export const canAccessFaculty = (

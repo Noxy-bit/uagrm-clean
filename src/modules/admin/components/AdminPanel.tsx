@@ -4,8 +4,10 @@
 // Client root of the admin panel: role-adapted view switcher.
 
 import { useState } from 'react'
-import { BarChart3, Inbox, Users } from 'lucide-react'
+import Link from 'next/link'
+import { BarChart3, Gift, Inbox, Users } from 'lucide-react'
 import { canManageAdminUsers, roleLabel } from '@/modules/admin/lib/catalogs'
+import { canManageRewards } from '@/modules/admin/lib/rewards'
 import {
   scopeLabel,
   type AdminAccount,
@@ -69,6 +71,11 @@ export function AdminPanel({ admin, faculties }: AdminPanelProps) {
               </button>
             )
           })}
+          {canManageRewards(admin) && (
+            <Link href="/admin/recompensas" className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-slate-600 hover:bg-white hover:text-slate-900 sm:text-sm">
+              <Gift className="h-4 w-4" aria-hidden="true" /> Recompensas
+            </Link>
+          )}
         </nav>
       </div>
 

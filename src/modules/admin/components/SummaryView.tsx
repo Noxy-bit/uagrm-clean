@@ -19,11 +19,11 @@ import {
   XCircle
 } from 'lucide-react'
 import { REPORT_STATUS_OPTIONS } from '@/modules/admin/lib/catalogs'
+import { buildReportsCsv, csvWithBom } from '@/modules/admin/lib/csv'
 import type { AdminReport } from '@/modules/admin/lib/reports'
 import {
+  AdminApiError,
   adminFetch,
-  buildReportsCsv,
-  csvWithBom,
   errorMessage,
   formatHours,
   incidentTypeLabel,
@@ -238,6 +238,10 @@ export function SummaryView({ admin, faculties }: SummaryViewProps) {
         totalPages = data.pagination.totalPages
         page += 1
       } while (page <= totalPages && page <= 100)
+
+      if (page <= totalPages) {
+        throw new AdminApiError(422, 'EXPORT_LIMIT_EXCEEDED', 'La exportación supera 10 000 reportes. No se descargó un archivo parcial.')
+      }
 
       const csv = csvWithBom(buildReportsCsv(collected))
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })

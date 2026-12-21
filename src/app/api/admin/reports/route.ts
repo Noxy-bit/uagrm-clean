@@ -118,6 +118,7 @@ export async function GET(request: NextRequest) {
   const from = (page - 1) * pageSize
   const { data, error, count } = await query
     .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
     .range(from, from + pageSize - 1)
 
   if (error) {

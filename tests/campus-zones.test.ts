@@ -7,6 +7,7 @@ import {
   distanceMeters,
   findCampusZoneByLabel,
   findNearestCampusZone,
+  resolveReportZone,
   UAGRM_CAMPUS_ZONES
 } from '../src/modules/report/lib/campusZones'
 
@@ -45,6 +46,20 @@ test('zone lookup accepts exact full labels, short labels and ids only', () => {
   assert.equal(findCampusZoneByLabel(zone.id)?.id, zone.id)
   assert.equal(findCampusZoneByLabel(' zona inexistente '), undefined)
   assert.equal(findCampusZoneByLabel(''), undefined)
+})
+
+test('report zone follows GPS refreshes unless a zone was selected manually', () => {
+  const [first, second] = UAGRM_CAMPUS_ZONES
+  const firstFix = { lat: first.latitude, lon: first.longitude }
+  const secondFix = { lat: second.latitude, lon: second.longitude }
+  const remoteFix = { lat: -16.5, lon: -68.15 }
+
+  assert.notEqual(first.facultyCode, second.facultyCode)
+  assert.equal(resolveReportZone('', firstFix), first.label)
+  assert.equal(resolveReportZone('', secondFix), second.label)
+  assert.equal(resolveReportZone('', remoteFix), '')
+  assert.equal(resolveReportZone(first.label, secondFix), first.label)
+  assert.equal(resolveReportZone(first.label, remoteFix), first.label)
 })
 
 test('zone catalog has unique ids and valid WGS84 coordinates', () => {

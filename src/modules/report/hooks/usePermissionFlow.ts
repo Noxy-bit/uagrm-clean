@@ -1,18 +1,12 @@
 // hooks/usePermissionFlow.ts
 import { useState } from 'react'
+import { flushSync } from 'react-dom'
 import toast from 'react-hot-toast'
 
 import { useCamera } from './useCamera'
-import { requestLocation } from '../services/permissionService'
 
 export const usePermissionFlow = () => {
   const [showModal, setShowModal] = useState(false)
-
-  const [modalStep, setModalStep] = useState<
-    'location' | 'capture'
-  >('location')
-
-  const [isRequesting, setIsRequesting] = useState(false)
 
   const {
     photo,
@@ -22,104 +16,19 @@ export const usePermissionFlow = () => {
     canvasRef,
     startCamera,
     takePhoto,
+    selectPhoto,
     stopCameraStream,
     resetPhoto,
     isCompressing
   } = useCamera()
 
-  const startFlow = async (
-    onLocationSuccess: (
-      coords: { lat: number; lon: number }
-    ) => void
-  ) => {
-    setIsRequesting(true)
-    setShowModal(true)
-    setModalStep('location')
-
+  const startFlow = async () => {
+    flushSync(() => setShowModal(true))
     try {
-      // ==================================================
-      // PASO 1: VERIFICAR PERMISO DE UBICACIÓN
-      // ==================================================
-
-      if ('permissions' in navigator) {
-        const locationPermission =
-          await navigator.permissions.query({
-            name: 'geolocation'
-          })
-
-        if (locationPermission.state === 'denied') {
-          toast.error(
-            'La ubicación está bloqueada. Habilítala desde tu navegador.'
-          )
-
-          setShowModal(false)
-
-          return
-        }
-      }
-
-      // ==================================================
-      // PASO 2: SOLICITAR UBICACIÓN
-      // ==================================================
-
-      const coords = await requestLocation()
-
-      onLocationSuccess(coords)
-
-      // ==================================================
-      // PASO 3: MOSTRAR CÁMARA
-      // ==================================================
-
-      setModalStep('capture')
-
-      // Esperar render del modal
-      await new Promise(resolve => setTimeout(resolve, 300))
-
-      // ==================================================
-      // PASO 4: VERIFICAR PERMISO DE CÁMARA
-      // ==================================================
-
-      if ('permissions' in navigator) {
-        try {
-          const cameraPermission =
-            await navigator.permissions.query({
-              name: 'camera' as PermissionName
-            })
-
-          if (cameraPermission.state === 'denied') {
-            toast.error(
-              'La cámara está bloqueada. Habilítala desde tu navegador.'
-            )
-
-            setShowModal(false)
-
-            return
-          }
-        } catch {
-          // Safari no soporta "camera"
-        }
-      }
-
-      // ==================================================
-      // PASO 5: INICIAR CÁMARA
-      // ==================================================
-
       await startCamera()
-
     } catch (err) {
-      console.error(err)
-
-      const errorMsg =
-        err instanceof Error
-          ? err.message
-          : 'Error al solicitar permisos'
-
-      toast.error(errorMsg)
-
-      setShowModal(false)
-
-    } finally {
-      setIsRequesting(false)
+      closeModal()
+      toast.error(err instanceof Error ? err.message : 'No se pudo iniciar la cámara')
     }
   }
 
@@ -147,7 +56,6 @@ export const usePermissionFlow = () => {
 
     setShowModal(false)
 
-    setModalStep('location')
   }
 
   const reset = () => {
@@ -157,8 +65,6 @@ export const usePermissionFlow = () => {
   return {
     // Estado
     showModal,
-    modalStep,
-    isRequesting,
 
     // Cámara
     photo,
@@ -171,6 +77,7 @@ export const usePermissionFlow = () => {
     // Acciones
     startFlow,
     capturePhoto,
+    selectPhoto,
     closeModal,
     reset,
     stopCamera: stopCameraStream

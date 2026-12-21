@@ -2,7 +2,7 @@
 import { useState } from 'react'
 
 import { ReportSubmissionError, sendReport } from '../services/reportService'
-import { findNearestCampusZone } from '../lib/campusZones'
+import { resolveReportZone } from '../lib/campusZones'
 import {
   validateReportInput,
   type Coordinates,
@@ -41,6 +41,7 @@ export const useReportForm = () => {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [submittedTicketCode, setSubmittedTicketCode] = useState<string | null>(null)
+  const resolvedCampusZone = resolveReportZone(formData.campusZone, location)
 
   const updateFormData = (field: keyof ReportFormState, value: string) => {
     setSubmitted(false)
@@ -52,12 +53,6 @@ export const useReportForm = () => {
     setSubmitted(false)
     setSubmittedTicketCode(null)
     setLocation({ lat, lon })
-    const match = findNearestCampusZone(lat, lon)
-    if (match.isWithinCampus) {
-      setFormData((previous) =>
-        previous.campusZone ? previous : { ...previous, campusZone: match.zone.label }
-      )
-    }
   }
 
   /**
@@ -89,7 +84,7 @@ export const useReportForm = () => {
           registerNumber: formData.registerNumber.trim(),
           incidentType: formData.incidentType,
           description: formData.description.trim(),
-          campusZone: formData.campusZone.trim(),
+          campusZone: resolvedCampusZone,
           // Safe: validateReportInput already rejected null coordinates.
           latitude: location.lat as number,
           longitude: location.lon as number
@@ -130,6 +125,7 @@ export const useReportForm = () => {
 
   return {
     formData,
+    resolvedCampusZone,
     location,
     isSubmitting,
     submitted,

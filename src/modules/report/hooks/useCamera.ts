@@ -19,37 +19,36 @@ export const useCamera = () => {
   const streamRef = useRef<MediaStream | null>(null)
 
   const startCamera = useCallback(async () => {
-    if (!videoRef.current) {
+    const video = videoRef.current
+    if (!video) {
       setCameraError('Elemento de video no encontrado')
       return
     }
 
     try {
       setCameraError(null)
-      const stream = await requestCamera(videoRef.current)
+      const stream = await requestCamera(video)
+      if (videoRef.current !== video) {
+        stopCamera(stream)
+        return
+      }
       streamRef.current = stream
-      await waitForCameraReady(videoRef.current)
+      await waitForCameraReady(video)
+      if (videoRef.current !== video) return
       setIsCameraReady(true)
       return stream
     } catch (error) {
+      if (videoRef.current !== video) return
       const errorMsg = error instanceof Error ? error.message : 'Error al iniciar cámara'
       setCameraError(errorMsg)
       throw new Error(errorMsg)
     }
   }, [])
 
-  const takePhoto = useCallback(async () => {
-    if (!videoRef.current || !canvasRef.current) {
-      throw new Error('Video o canvas no disponibles')
-    }
-
-    if (!isCameraReady) {
-      throw new Error('La cámara todavía no está lista')
-    }
-
+  const preparePhoto = useCallback(async (load: () => Blob | Promise<Blob>) => {
     setIsCompressing(true)
     try {
-      const raw = await capturePhoto(videoRef.current, canvasRef.current)
+      const raw = await load()
       const compressed = await compressImage(raw)
 
       setPhoto(compressed.file)
@@ -71,7 +70,16 @@ export const useCamera = () => {
     } finally {
       setIsCompressing(false)
     }
-  }, [isCameraReady])
+  }, [])
+
+  const takePhoto = useCallback(async () => {
+    const video = videoRef.current
+    const canvas = canvasRef.current
+    if (!video || !canvas || !isCameraReady) throw new Error('La cámara todavía no está lista')
+    return preparePhoto(() => capturePhoto(video, canvas))
+  }, [isCameraReady, preparePhoto])
+
+  const selectPhoto = useCallback((file: File) => preparePhoto(() => file), [preparePhoto])
 
   const stopCameraStream = useCallback(() => {
     stopCamera(streamRef.current)
@@ -97,6 +105,7 @@ export const useCamera = () => {
     canvasRef,
     startCamera,
     takePhoto,
+    selectPhoto,
     stopCameraStream,
     resetPhoto,
     isCameraReady,

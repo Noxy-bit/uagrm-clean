@@ -34,6 +34,7 @@ import {
   type ReportFieldErrors
 } from '../lib/validators'
 import { formatBytes } from '../lib/compressImage'
+import { requestLocation } from '../services/permissionService'
 
 const cleanOptionLabel = (label: string): string =>
   label.replace(/^[\p{Extended_Pictographic}\u200d\ufe0f]+\s*/u, '')
@@ -57,10 +58,13 @@ const ERROR_ORDER: readonly ReportField[] = [
 
 export default function ReportForm() {
   const [fieldErrors, setFieldErrors] = useState<ReportFieldErrors>(EMPTY_FIELD_ERRORS)
+  const [locating, setLocating] = useState(false)
   const fieldRefs = useRef<Partial<Record<ReportField, HTMLElement | null>>>({})
+  const galleryRef = useRef<HTMLInputElement>(null)
 
   const {
     formData,
+    resolvedCampusZone,
     location,
     isSubmitting,
     submitted,
@@ -72,7 +76,6 @@ export default function ReportForm() {
 
   const {
     showModal,
-    modalStep,
     photo,
     photoMeta,
     photoPreview,
@@ -81,6 +84,7 @@ export default function ReportForm() {
     canvasRef,
     startFlow,
     capturePhoto,
+    selectPhoto,
     closeModal,
     reset: resetCamera
   } = usePermissionFlow()
@@ -98,20 +102,6 @@ export default function ReportForm() {
     target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
-  const handleStartFlow = async () => {
-    try {
-      await startFlow((coords) => {
-        setLocationCoords(coords.lat, coords.lon)
-        clearFieldError('location')
-        toast.success('Ubicación lista')
-      })
-    } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Error al obtener permisos'
-      setFieldErrors((prev) => ({ ...prev, location: errorMsg }))
-      toast.error(errorMsg)
-    }
-  }
-
   const handleCapture = async () => {
     try {
       const file = await capturePhoto()
@@ -126,9 +116,35 @@ export default function ReportForm() {
     }
   }
 
+  const handleGallery = async (file?: File) => {
+    if (!file) return
+    try {
+      await selectPhoto(file)
+      clearFieldError('photo')
+      toast.success('Foto lista')
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'No se pudo cargar la foto'
+      setFieldErrors((prev) => ({ ...prev, photo: message }))
+    }
+  }
+
+  const handleLocate = async () => {
+    setLocating(true)
+    try {
+      const { lat, lon } = await requestLocation()
+      setLocationCoords(lat, lon)
+      clearFieldError('location')
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'No se pudo obtener la ubicación'
+      setFieldErrors((prev) => ({ ...prev, location: message }))
+    } finally {
+      setLocating(false)
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (isSubmitting) return
+    if (isSubmitting || isCompressing || locating) return
 
     const result = await submitReport(photo)
 
@@ -364,12 +380,13 @@ export default function ReportForm() {
 
               <p className="flex items-center gap-2 rounded-xl border border-primary/15 bg-primary/[0.04] px-3.5 py-2.5 text-xs font-medium text-slate-700">
                 <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                <span>Al tocar se abrirá GPS y cámara.</span>
+                <span>Toma una foto con la cámara o elige una de la galería. Tu reporte requiere ubicación GPS.</span>
               </p>
 
               <button
                 type="button"
-                onClick={handleStartFlow}
+                onClick={startFlow}
+                disabled={isCompressing || isSubmitting}
                 className={`group relative block w-full cursor-pointer overflow-hidden rounded-2xl text-left transition-all ${
                   fieldErrors.photo || fieldErrors.location
                     ? 'border-2 border-secondary ring-2 ring-secondary/15'
@@ -381,7 +398,7 @@ export default function ReportForm() {
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={photoPreview}
-                      alt="Vista previa de la evidencia capturada"
+                      alt="Vista previa de la evidencia"
                       className="h-full w-full object-cover"
                     />
                     <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-xl bg-slate-950/75 px-3 py-2 text-xs font-bold text-white backdrop-blur-sm">
@@ -403,6 +420,36 @@ export default function ReportForm() {
                   </div>
                 )}
               </button>
+
+              <input
+                ref={galleryRef}
+                className="hidden"
+                type="file"
+                accept="image/*"
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0]
+                  event.currentTarget.value = ''
+                  void handleGallery(file)
+                }}
+              />
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => galleryRef.current?.click()}
+                  disabled={isCompressing || isSubmitting}
+                  className="min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-semibold disabled:opacity-50"
+                >
+                  Elegir de la galería
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLocate}
+                  disabled={locating || isSubmitting}
+                  className="min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-semibold disabled:opacity-50"
+                >
+                  {locating ? 'Buscando ubicación…' : 'Obtener ubicación GPS'}
+                </button>
+              </div>
 
               {fieldErrors.photo && (
                 <p className="flex items-center gap-1.5 text-xs font-medium text-secondary">
@@ -426,7 +473,7 @@ export default function ReportForm() {
                 <LocationBadge
                   lat={location.lat}
                   lon={location.lon}
-                  selectedZone={formData.campusZone}
+                  selectedZone={resolvedCampusZone}
                 />
               </div>
 
@@ -453,7 +500,11 @@ export default function ReportForm() {
                   value={formData.campusZone}
                   onChange={(e) => updateFormData('campusZone', e.target.value)}
                 >
-                  <option value="">Se completa con el GPS (o elige)</option>
+                  <option value="">
+                    {!formData.campusZone && resolvedCampusZone
+                      ? `GPS: ${resolvedCampusZone}`
+                      : 'Automática según GPS'}
+                  </option>
                   {UAGRM_CAMPUS_ZONES.map((zone) => (
                     <option key={zone.id} value={zone.label}>
                       {zone.label}
@@ -484,7 +535,7 @@ export default function ReportForm() {
             {/* Botón enviar */}
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || isCompressing || locating}
               className={`flex min-h-[54px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-primary px-6 py-4 text-base font-extrabold text-white shadow-lg shadow-primary/25 transition-all ${
                 isSubmitting
                   ? 'cursor-not-allowed opacity-60'
@@ -534,7 +585,6 @@ export default function ReportForm() {
 
       <PermissionModal
         isOpen={showModal}
-        step={modalStep}
         onClose={closeModal}
         onCapture={handleCapture}
         videoRef={videoRef}

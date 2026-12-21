@@ -1,5 +1,9 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Contacto de privacidad
+
+Configura `NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL` con el correo institucional responsable de atender solicitudes de eliminación. Si no se configura, la página orienta a los usuarios a contactar al equipo de Campus Limpio o a su facultad.
+
 ## Getting Started
 
 First, run the development server:

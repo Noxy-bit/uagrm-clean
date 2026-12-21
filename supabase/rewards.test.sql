@@ -2,8 +2,10 @@
 insert into auth.users(id,email,email_confirmed_at) values
  ('11111111-1111-4111-8111-111111111111','student@example.test',now()),
  ('22222222-2222-4222-8222-222222222222','unconfirmed@example.test',null);
-insert into public.admin_users(id,email,role,is_active) values
- ('33333333-3333-4333-8333-333333333333','admin@example.test','superadmin',true);
+insert into public.admin_users(id,email,role,is_active,faculty_scope) values
+ ('33333333-3333-4333-8333-333333333333','admin@example.test','superadmin',true,'FICCT'),
+ ('33333333-3333-4333-8333-333333333334','authority@example.test','autoridad',true,'ALL'),
+ ('33333333-3333-4333-8333-333333333335','scoped@example.test','autoridad',true,'FICCT');
 insert into public.reports(id, user_type, register_number, incident_type, latitude, longitude, photo_path, photo_mime_type, photo_size_bytes, student_account_id)
 select ('44444444-4444-4444-8444-44444444444' || i)::uuid, 'student','123456789','waste',-17.78,-63.18,'local/' || i,'image/jpeg',100,
  case i when 1 then '11111111-1111-4111-8111-111111111111'::uuid when 2 then '22222222-2222-4222-8222-222222222222'::uuid end
@@ -11,7 +13,17 @@ from generate_series(1,3) i;
 
 select count(*) from public.reward_update_report('44444444-4444-4444-8444-444444444441',0,'33333333-3333-4333-8333-333333333333','{"resolution_note":"Verificado"}');
 select count(*) from public.reward_update_report('44444444-4444-4444-8444-444444444441',1,'33333333-3333-4333-8333-333333333333','{"resolution_note":"Verificado"}');
-select count(*) from public.reward_update_report('44444444-4444-4444-8444-444444444442',0,'33333333-3333-4333-8333-333333333333','{"resolution_note":"Verificado"}');
+do $$ begin
+  begin
+    perform public.reward_update_report('44444444-4444-4444-8444-444444444442',0,'33333333-3333-4333-8333-333333333335','{"resolution_note":"Verificado"}');
+    raise exception 'scoped authority reached an unassigned report';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'report_outside_scope' then raise; end if;
+  end;
+  if not exists (select 1 from public.reward_update_report('44444444-4444-4444-8444-444444444442',0,'33333333-3333-4333-8333-333333333334','{"resolution_note":"Verificado"}')) then
+    raise exception 'global authority could not resolve unassigned report';
+  end if;
+end $$;
 select count(*) from public.reward_update_report('44444444-4444-4444-8444-444444444443',0,'33333333-3333-4333-8333-333333333333','{"resolution_note":"Verificado"}');
 
 insert into public.reward_catalog(id,name,category,points_cost,stock) values

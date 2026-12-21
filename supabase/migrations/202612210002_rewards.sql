@@ -91,7 +91,8 @@ begin
   if not found then raise exception 'reviewer_not_authorized' using errcode = '42501'; end if;
   select * into ticket from public.reports where id = p_id and revision = p_revision for update;
   if not found then return; end if;
-  if reviewer.faculty_scope is not null and reviewer.faculty_scope is distinct from ticket.faculty_code then
+  if reviewer.role <> 'superadmin' and reviewer.faculty_scope is not null
+      and reviewer.faculty_scope <> 'ALL' and reviewer.faculty_scope is distinct from ticket.faculty_code then
     raise exception 'report_outside_scope' using errcode = '42501';
   end if;
   update public.reports set

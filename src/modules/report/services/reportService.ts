@@ -2,6 +2,7 @@
 import type { ReportFieldErrors } from '../lib/validators'
 
 export interface ReportData {
+  linkStudentAccount?: boolean
   userType: string
   registerNumber: string
   incidentType: string
@@ -64,6 +65,7 @@ export const sendReport = async (
   const formData = new FormData()
 
   formData.append('userType', data.userType)
+  if (data.linkStudentAccount) formData.append('linkStudentAccount', 'true')
   formData.append('registerNumber', data.registerNumber)
   formData.append('incidentType', data.incidentType)
   formData.append('description', data.description)

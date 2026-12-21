@@ -4,7 +4,8 @@ import { Leaf } from 'lucide-react'
 
 const PUBLIC_LINKS = [
   { href: '#report-form', label: 'Reportar un problema' },
-  { href: '#estado-piloto', label: 'Avances' }
+  { href: '#estado-piloto', label: 'Avances' },
+  { href: '/recompensas', label: 'Recompensas' }
 ] as const
 
 export default function Footer() {

@@ -8,6 +8,24 @@ esquema base, ejecute solo la migración antes de desplegar la nueva API (el
 PATCH administrativo depende de `reports.revision`). Si se vuelve a ejecutar
 el esquema base, vuelva a ejecutar también la migración.
 
+Si `SUPABASE_REPORTS_TABLE` apunta a una tabla distinta de `reports`, la
+migración base no la modifica. Después de la migración y antes de desplegar
+la API, sustituya `public.mi_tabla_reportes` por la tabla real y ejecute:
+
+```sql
+begin;
+alter table public.mi_tabla_reportes
+  add column if not exists revision bigint not null default 0;
+drop trigger if exists reports_increment_revision on public.mi_tabla_reportes;
+create trigger reports_increment_revision before update on public.mi_tabla_reportes
+  for each row execute function public.reports_increment_revision();
+commit;
+```
+
+El valor inicial es `0` y el trigger incrementa la revisión en cada actualización.
+Estos pasos solo configuran el control de concurrencia; los permisos y las
+políticas RLS de la tabla personalizada deben configurarse por separado.
+
 - `anon` solo puede consultar la columna `reports.id` para el sondeo de salud,
   que siempre obtiene cero filas. El formulario público escribe mediante la API,
   no directamente en Supabase.

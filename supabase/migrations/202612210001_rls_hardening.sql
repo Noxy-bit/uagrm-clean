@@ -26,6 +26,12 @@ revoke execute on function public.current_admin() from public, anon, authenticat
 revoke execute on function public.admin_report_stats(text) from public, anon, authenticated;
 grant execute on function public.admin_report_stats(text) to service_role;
 
+-- Si SUPABASE_REPORTS_TABLE usa otra tabla, complete estos pasos después de
+-- esta migración, sustituyendo el identificador (véase PR_CHECKLIST.md):
+-- alter table public.mi_tabla_reportes add column if not exists revision bigint not null default 0;
+-- drop trigger if exists reports_increment_revision on public.mi_tabla_reportes;
+-- create trigger reports_increment_revision before update on public.mi_tabla_reportes
+--   for each row execute function public.reports_increment_revision();
 alter table public.reports add column if not exists revision bigint not null default 0;
 
 create or replace function public.reports_increment_revision()

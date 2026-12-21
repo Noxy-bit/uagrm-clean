@@ -55,6 +55,14 @@ interface ExistingReport {
   resolution_note: string | null
 }
 
+const isMissingRevision = ({ code, message }: { code: string; message: string }): boolean =>
+  (code === '42703' && /\bcolumn\s+(?:\S+\.)?"?revision"?\s+does not exist\b/i.test(message)) ||
+  (code === 'PGRST204' && /\bfind the 'revision' column\b/i.test(message))
+
+const missingRevisionResponse = () =>
+  adminError(500, 'REPORTS_REVISION_MIGRATION_MISSING',
+    'Falta la migración que agrega la columna revision a la tabla de reportes. Consulta PR_CHECKLIST.md.')
+
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -106,6 +114,7 @@ export async function PATCH(
 
   if (readError) {
     console.error('[admin/reports/:id] read failed:', readError.message)
+    if (isMissingRevision(readError)) return missingRevisionResponse()
     return adminError(502, 'DATABASE_FAILED', 'No se pudo leer el reporte.')
   }
 
@@ -257,6 +266,7 @@ export async function PATCH(
 
   if (updateError) {
     console.error('[admin/reports/:id] update failed:', updateError.message)
+    if (isMissingRevision(updateError)) return missingRevisionResponse()
     return adminError(502, 'DATABASE_FAILED', 'No se pudo actualizar el reporte.')
   }
 

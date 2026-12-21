@@ -14,6 +14,7 @@ import {
   isAllowedPhotoMimeType,
   isValidIncidentType,
   isValidRegisterNumber,
+  matchesPhotoSignature,
   sanitizeRegisterNumber,
   validateReportInput
 } from '../src/modules/report/lib/validators'
@@ -149,4 +150,16 @@ test('photo MIME whitelist matches the database and Storage contract', () => {
 
 test('description limit is the shared 500-character contract', () => {
   assert.equal(DESCRIPTION_MAX_LENGTH, 500)
+})
+
+test('photo content must match its declared JPEG, PNG or WebP signature', () => {
+  const jpeg = Uint8Array.of(0xff, 0xd8, 0xff, 0xe0)
+  const png = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10)
+  const webp = Buffer.from('RIFF0000WEBP')
+  assert.equal(matchesPhotoSignature(jpeg, 'image/jpeg'), true)
+  assert.equal(matchesPhotoSignature(png, 'image/png'), true)
+  assert.equal(matchesPhotoSignature(webp, 'image/webp'), true)
+  assert.equal(matchesPhotoSignature(png, 'image/jpeg'), false)
+  assert.equal(matchesPhotoSignature(webp.subarray(0, 8), 'image/webp'), false)
+  assert.equal(matchesPhotoSignature(Buffer.from('not an image'), 'image/png'), false)
 })

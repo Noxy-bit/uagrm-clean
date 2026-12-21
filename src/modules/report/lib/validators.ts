@@ -29,6 +29,22 @@ export const ALLOWED_PHOTO_MIME_TYPES: ReadonlySet<string> = new Set([
 export const isAllowedPhotoMimeType = (value: string): boolean =>
   ALLOWED_PHOTO_MIME_TYPES.has(value)
 
+export function matchesPhotoSignature(bytes: Uint8Array, mimeType: string): boolean {
+  const matches = (offset: number, signature: number[]) =>
+    signature.every((byte, index) => bytes[offset + index] === byte)
+
+  switch (mimeType) {
+    case 'image/jpeg':
+      return matches(0, [0xff, 0xd8, 0xff])
+    case 'image/png':
+      return matches(0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    case 'image/webp':
+      return matches(0, [0x52, 0x49, 0x46, 0x46]) && matches(8, [0x57, 0x45, 0x42, 0x50])
+    default:
+      return false
+  }
+}
+
 export type ReportField = 'userType' | 'registerNumber' | 'incidentType' | 'photo' | 'location'
 export type ReportFieldErrors = Record<ReportField, string>
 

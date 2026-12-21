@@ -76,7 +76,6 @@ export default function ReportForm() {
 
   const {
     showModal,
-    modalStep,
     photo,
     photoMeta,
     photoPreview,
@@ -101,20 +100,6 @@ export default function ReportForm() {
       fieldRefs.current[firstField] ??
       (firstField === 'location' ? fieldRefs.current.photo : null)
     target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }
-
-  const handleStartFlow = async () => {
-    try {
-      await startFlow((coords) => {
-        setLocationCoords(coords.lat, coords.lon)
-        clearFieldError('location')
-        toast.success('Ubicación lista')
-      })
-    } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Error al obtener permisos'
-      setFieldErrors((prev) => ({ ...prev, location: errorMsg }))
-      toast.error(errorMsg)
-    }
   }
 
   const handleCapture = async () => {
@@ -400,8 +385,8 @@ export default function ReportForm() {
 
               <button
                 type="button"
-                onClick={handleStartFlow}
-                disabled={locating || isCompressing || isSubmitting}
+                onClick={startFlow}
+                disabled={isCompressing || isSubmitting}
                 className={`group relative block w-full cursor-pointer overflow-hidden rounded-2xl text-left transition-all ${
                   fieldErrors.photo || fieldErrors.location
                     ? 'border-2 border-secondary ring-2 ring-secondary/15'
@@ -600,7 +585,6 @@ export default function ReportForm() {
 
       <PermissionModal
         isOpen={showModal}
-        step={modalStep}
         onClose={closeModal}
         onCapture={handleCapture}
         videoRef={videoRef}

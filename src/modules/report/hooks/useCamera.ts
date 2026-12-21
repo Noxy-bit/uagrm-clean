@@ -19,19 +19,26 @@ export const useCamera = () => {
   const streamRef = useRef<MediaStream | null>(null)
 
   const startCamera = useCallback(async () => {
-    if (!videoRef.current) {
+    const video = videoRef.current
+    if (!video) {
       setCameraError('Elemento de video no encontrado')
       return
     }
 
     try {
       setCameraError(null)
-      const stream = await requestCamera(videoRef.current)
+      const stream = await requestCamera(video)
+      if (videoRef.current !== video) {
+        stopCamera(stream)
+        return
+      }
       streamRef.current = stream
-      await waitForCameraReady(videoRef.current)
+      await waitForCameraReady(video)
+      if (videoRef.current !== video) return
       setIsCameraReady(true)
       return stream
     } catch (error) {
+      if (videoRef.current !== video) return
       const errorMsg = error instanceof Error ? error.message : 'Error al iniciar cámara'
       setCameraError(errorMsg)
       throw new Error(errorMsg)

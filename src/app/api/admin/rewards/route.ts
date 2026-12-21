@@ -38,14 +38,18 @@ export async function POST(request: Request) {
       Number.isInteger(input.points_cost) && input.points_cost >= 1 && input.points_cost <= 1000000 &&
       Number.isInteger(input.stock) && input.stock >= 0 && input.stock <= 1000000 && typeof input.active === 'boolean' &&
       (input.id == null || (typeof input.id === 'string' && isValidUuid(input.id))) &&
+      (input.id == null || (Number.isInteger(input.expectedStock) && input.expectedStock >= 0 && input.expectedStock <= 2147483647)) &&
       (input.photo_url == null || (typeof input.photo_url === 'string' && input.photo_url.length <= 500 && /^https:\/\//.test(input.photo_url)))) {
     const fields = {
       name: input.name.trim(), category: input.category, points_cost: input.points_cost,
       stock: input.stock, active: input.active, photo_url: input.photo_url ?? null
     }
     const result = input.id
-      ? await auth.db.from('reward_catalog').update(fields).eq('id', input.id).select('id').single()
+      ? await auth.db.from('reward_catalog').update(fields).eq('id', input.id).eq('stock', input.expectedStock).select('id').maybeSingle()
       : await auth.db.from('reward_catalog').insert(fields)
+    if (input.id && !result.error && !result.data) {
+      return adminError(409, 'CATALOG_STOCK_CHANGED', 'El stock cambió o el premio ya no existe. Recarga el catálogo antes de editar.')
+    }
     return result.error ? adminError(409, 'CATALOG_FAILED', 'No se pudo guardar el premio.') : adminJson({ ok: true })
   }
   return adminError(400, 'INVALID_BODY', 'Solicitud inválida.')

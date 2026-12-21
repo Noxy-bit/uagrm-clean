@@ -61,6 +61,10 @@ begin
   if public.reward_balance(student) <> 0 or (select stock from public.reward_catalog where id = first_item) <> 0 then
     raise exception 'invalid reservation';
   end if;
+  update public.reward_catalog set stock = 3 where id = first_item and stock = 1;
+  if found then raise exception 'stale catalog edit overwrote the reservation'; end if;
+  update public.reward_catalog set stock = 0 where id = first_item and stock = 0;
+  if not found then raise exception 'fresh catalog edit was rejected'; end if;
   perform public.reward_decide(redemption,'rejected');
   perform public.reward_decide(redemption,'rejected');
   if public.reward_balance(student) <> 20 or (select stock from public.reward_catalog where id = first_item) <> 1 then

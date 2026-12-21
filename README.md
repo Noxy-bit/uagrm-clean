@@ -4,6 +4,8 @@ Aplica `supabase/schema.sql` y las migraciones `202612210001_rls_hardening.sql` 
 
 La clasificación pública solo devuelve un alias aleatorio y puntos ganados. Los superadministradores tienen alcance global y administran premios y canjes con `GET/POST /api/admin/rewards`. Para comprobar la contabilidad y RLS ejecuta `supabase/rewards.test.sql` únicamente en una base local desechable con el esquema y ambas migraciones aplicados.
 
+Al editar un premio existente, envía en `expectedStock` el stock leído del catálogo y en `stock` el nuevo valor. Si cambiaron las existencias, la API responde `409` y es necesario volver a leer el catálogo.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

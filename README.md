@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# EcoUAGRM · Campus Limpio
 
-## Getting Started
+Aplicación para reportar problemas de limpieza y mantenimiento en la Universidad Autónoma Gabriel René Moreno. Incluye un formulario público con evidencia fotográfica, un mapa de zonas del campus y un panel institucional con permisos por rol y facultad.
 
-First, run the development server:
+## Desarrollo local
 
-```bash
+Requisitos: Node.js 24 y npm. Desde la raíz:
+
+```sh
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra <http://localhost:3000>. El formulario se puede explorar sin credenciales, pero el envío, las estadísticas reales y el acceso institucional necesitan Supabase.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Supabase
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Use un proyecto de desarrollo independiente. Aplique [supabase/schema.sql](supabase/schema.sql) para crear las tablas, políticas RLS y el bucket privado de evidencias. Defina en `.env.local`:
 
-## Learn More
+| Variable | Uso |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto de desarrollo |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave pública del cliente |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clave privada para el servidor; nunca use el prefijo `NEXT_PUBLIC_` ni la suba al repositorio |
 
-To learn more about Next.js, take a look at the following resources:
+Para acceder al panel, configure Google OAuth en Supabase, autorice `http://localhost:3000/auth/callback` como URL de retorno de la aplicación y registre a los administradores autorizados en `admin_users`. Consulte [AUDITORIA.md](AUDITORIA.md) y [PR_CHECKLIST.md](PR_CHECKLIST.md) para el procedimiento y la verificación.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Verificación
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```sh
+npm run lint
+npm test
+npm run build
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+El flujo de CI ejecuta estos controles sin credenciales de Supabase en cada PR y en cambios a `main`. Los casos que dependen de OAuth, Storage y RLS deben validarse en el proyecto de desarrollo antes de desplegar.

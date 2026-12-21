@@ -64,6 +64,7 @@ export default function ReportForm() {
 
   const {
     formData,
+    resolvedCampusZone,
     location,
     isSubmitting,
     submitted,
@@ -487,7 +488,7 @@ export default function ReportForm() {
                 <LocationBadge
                   lat={location.lat}
                   lon={location.lon}
-                  selectedZone={formData.campusZone}
+                  selectedZone={resolvedCampusZone}
                 />
               </div>
 
@@ -514,7 +515,11 @@ export default function ReportForm() {
                   value={formData.campusZone}
                   onChange={(e) => updateFormData('campusZone', e.target.value)}
                 >
-                  <option value="">Se completa con el GPS (o elige)</option>
+                  <option value="">
+                    {!formData.campusZone && resolvedCampusZone
+                      ? `GPS: ${resolvedCampusZone}`
+                      : 'Automática según GPS'}
+                  </option>
                   {UAGRM_CAMPUS_ZONES.map((zone) => (
                     <option key={zone.id} value={zone.label}>
                       {zone.label}

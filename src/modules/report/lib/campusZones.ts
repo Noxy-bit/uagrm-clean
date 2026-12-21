@@ -209,6 +209,15 @@ export const findNearestCampusZone = (
   }
 }
 
+export const resolveReportZone = (
+  manualZone: string,
+  { lat, lon }: { lat: number | null; lon: number | null }
+): string => {
+  if (manualZone || lat === null || lon === null) return manualZone
+  const match = findNearestCampusZone(lat, lon)
+  return match.isWithinCampus ? match.zone.label : ''
+}
+
 export const findCampusZoneByLabel = (label: string): CampusZone | undefined => {
   const normalized = label.trim().toLowerCase()
   if (!normalized) return undefined

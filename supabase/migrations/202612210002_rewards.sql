@@ -115,7 +115,8 @@ begin
 end
 $$;
 
-create or replace function public.reward_redeem(p_user uuid, p_catalog uuid, p_request uuid)
+drop function if exists public.reward_redeem(uuid,uuid,uuid);
+create or replace function public.reward_redeem(p_user uuid, p_catalog uuid, p_request uuid, p_expected_cost int)
 returns public.reward_redemptions
 language plpgsql security definer set search_path = ''
 as $$
@@ -129,10 +130,12 @@ begin
   select * into result from public.reward_redemptions where user_id = p_user and request_id = p_request;
   if found then
     if result.catalog_id <> p_catalog then raise exception 'request_conflict' using errcode = 'P0001'; end if;
+    if result.points_cost is distinct from p_expected_cost then raise exception 'price_changed' using errcode = 'P0001'; end if;
     return result;
   end if;
   select * into item from public.reward_catalog where id = p_catalog and active and stock > 0 for update;
   if not found then raise exception 'out_of_stock' using errcode = 'P0001'; end if;
+  if item.points_cost is distinct from p_expected_cost then raise exception 'price_changed' using errcode = 'P0001'; end if;
   if (select coalesce(sum(points), 0) from public.reward_ledger where user_id = p_user) < item.points_cost then
     raise exception 'insufficient_points' using errcode = 'P0001';
   end if;
@@ -170,8 +173,8 @@ end
 $$;
 
 revoke all on function public.reward_update_report(uuid,bigint,uuid,jsonb),
-  public.reward_redeem(uuid,uuid,uuid), public.reward_decide(uuid,text) from public, anon, authenticated;
+  public.reward_redeem(uuid,uuid,uuid,int), public.reward_decide(uuid,text) from public, anon, authenticated;
 grant execute on function public.reward_update_report(uuid,bigint,uuid,jsonb),
-  public.reward_redeem(uuid,uuid,uuid), public.reward_decide(uuid,text) to service_role;
+  public.reward_redeem(uuid,uuid,uuid,int), public.reward_decide(uuid,text) to service_role;
 
 commit;

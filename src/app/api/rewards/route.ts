@@ -47,8 +47,12 @@ export async function POST(request: Request) {
     return error ? json({ error: 'Preferencias no disponibles.' }, 503) : json({ ok: true })
   }
   if (input?.action === 'redeem' && typeof input.catalogId === 'string' && isValidUuid(input.catalogId) &&
-      typeof input.requestId === 'string' && isValidUuid(input.requestId)) {
-    const { data, error } = await db.rpc('reward_redeem', { p_user: user.id, p_catalog: input.catalogId, p_request: input.requestId })
+      typeof input.requestId === 'string' && isValidUuid(input.requestId) &&
+      Number.isInteger(input.expectedCost) && input.expectedCost >= 1 && input.expectedCost <= 1000000) {
+    const { data, error } = await db.rpc('reward_redeem', {
+      p_user: user.id, p_catalog: input.catalogId, p_request: input.requestId, p_expected_cost: input.expectedCost
+    })
+    if (error?.message === 'price_changed') return json({ error: 'El precio en puntos cambió. Revisa el catálogo antes de confirmar el canje.' }, 409)
     if (error?.code === 'P0001') return json({ error: 'El premio no está disponible, el saldo es insuficiente o la solicitud ya se utilizó.' }, 409)
     return error ? json({ error: 'No se pudo confirmar el canje.' }, 503) : json({ redemption: data })
   }

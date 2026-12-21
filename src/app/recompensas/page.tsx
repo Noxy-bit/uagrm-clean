@@ -21,7 +21,7 @@ export default function Page() {
   const [data, setData] = useState<Snapshot | null>(null)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const requests = useRef(new Map<string, string>())
+  const requests = useRef(new Map<string, { requestId: string; expectedCost: number }>())
   const refresh = useCallback(async () => {
     try {
       const response = await fetch('/api/rewards', { cache: 'no-store' })
@@ -43,7 +43,10 @@ export default function Page() {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
       })
       if (!response.ok) {
-        if (response.status === 409 && catalogId) requests.current.delete(catalogId)
+        if (response.status === 409 && catalogId) {
+          requests.current.delete(catalogId)
+          await refresh()
+        }
         throw new Error((await response.json()).error)
       }
       if (catalogId) requests.current.delete(catalogId)
@@ -79,9 +82,9 @@ export default function Page() {
         {item.photo_url && <a href={item.photo_url} rel="noreferrer" className="underline">Foto de {item.name}</a>}
         <p>{item.name} · {item.points_cost} puntos · {item.stock} disponibles</p>
         <button className="underline" disabled={busy || item.stock < 1 || data.own!.balance < item.points_cost} onClick={() => {
-          const requestId = requests.current.get(item.id) ?? crypto.randomUUID()
-          requests.current.set(item.id, requestId)
-          void send({ action: 'redeem', catalogId: item.id, requestId }, item.id)
+          const request = requests.current.get(item.id) ?? { requestId: crypto.randomUUID(), expectedCost: item.points_cost }
+          requests.current.set(item.id, request)
+          void send({ action: 'redeem', catalogId: item.id, ...request }, item.id)
         }}>Solicitar canje</button>
       </li>)}</ul>
       <h2 className="text-xl font-bold">Mis canjes</h2>

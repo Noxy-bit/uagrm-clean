@@ -40,14 +40,22 @@ begin
   if (select count(*) from public.reward_ledger) <> 1 or public.reward_balance(student) <> 20 then
     raise exception 'duplicate, anonymous or unverified award';
   end if;
-  redemption := (public.reward_redeem(student,first_item,req)).id;
-  if (public.reward_redeem(student,first_item,req)).id <> redemption then raise exception 'retry duplicated'; end if;
   begin
-    perform public.reward_redeem(student,first_item,gen_random_uuid());
+    perform public.reward_redeem(student,first_item,req,19);
+    raise exception 'unexpected success' using errcode = 'XX000';
+  exception when raise_exception then if sqlerrm <> 'price_changed' then raise; end if; end;
+  if public.reward_balance(student) <> 20 or (select stock from public.reward_catalog where id = first_item) <> 1 then
+    raise exception 'stale price consumed balance or stock';
+  end if;
+  redemption := (public.reward_redeem(student,first_item,req,20)).id;
+  update public.reward_catalog set points_cost = 21 where id = first_item;
+  if (public.reward_redeem(student,first_item,req,20)).id <> redemption then raise exception 'retry duplicated'; end if;
+  begin
+    perform public.reward_redeem(student,first_item,gen_random_uuid(),21);
     raise exception 'unexpected success' using errcode = 'XX000';
   exception when raise_exception then if sqlerrm <> 'out_of_stock' then raise; end if; end;
   begin
-    perform public.reward_redeem(student,second_item,gen_random_uuid());
+    perform public.reward_redeem(student,second_item,gen_random_uuid(),20);
     raise exception 'unexpected success' using errcode = 'XX000';
   exception when raise_exception then if sqlerrm <> 'insufficient_points' then raise; end if; end;
   if public.reward_balance(student) <> 0 or (select stock from public.reward_catalog where id = first_item) <> 0 then

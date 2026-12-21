@@ -1,11 +1,12 @@
 import { adminError, adminJson, guardAdminApi } from '@/modules/admin/lib/api'
+import { hasGlobalScope } from '@/modules/admin/lib/scope'
 import { isValidUuid } from '@/modules/admin/lib/validation'
 import { getSupabaseAdmin } from '@/modules/report/lib/supabaseAdmin'
 
 async function authorize() {
   const guard = await guardAdminApi()
   if (!guard.ok) return { error: guard.response }
-  if (guard.admin.role !== 'superadmin' || guard.admin.faculty_scope) {
+  if (guard.admin.role !== 'superadmin' || !hasGlobalScope(guard.admin)) {
     return { error: adminError(403, 'FORBIDDEN', 'Solo la dirección general administra los premios.') }
   }
   const db = getSupabaseAdmin()

@@ -11,6 +11,7 @@ import { NextResponse } from 'next/server'
 import {
   DESCRIPTION_MAX_LENGTH,
   isAllowedPhotoMimeType,
+  matchesPhotoSignature,
   validateReportInput,
   type ReportFieldErrors
 } from '@/modules/report/lib/validators'
@@ -109,6 +110,11 @@ export async function POST(request: Request) {
     )
   }
 
+  const signature = new Uint8Array(await photo.slice(0, 12).arrayBuffer())
+  if (!matchesPhotoSignature(signature, photo.type)) {
+    return errorResponse(415, 'INVALID_PHOTO_CONTENT', 'El contenido de la foto no coincide con su formato')
+  }
+
   if (description.length > DESCRIPTION_MAX_LENGTH) {
     return errorResponse(
       422,
@@ -161,7 +167,8 @@ export async function POST(request: Request) {
     .upload(photoPath, photo, { contentType: photo.type, upsert: false })
 
   if (uploadError) {
-    return errorResponse(502, 'STORAGE_FAILED', `No se pudo guardar la imagen: ${uploadError.message}`)
+    console.error('[reports/intake] evidence upload failed')
+    return errorResponse(502, 'STORAGE_FAILED', 'No se pudo guardar la imagen')
   }
 
   const { data: insertedRow, error: insertError } = await supabase
@@ -187,7 +194,8 @@ export async function POST(request: Request) {
   if (insertError) {
     // Do not leave an orphan object behind.
     await supabase.storage.from(REPORTS_BUCKET).remove([photoPath])
-    return errorResponse(502, 'DATABASE_FAILED', `No se pudo registrar el reporte: ${insertError.message}`)
+    console.error('[reports/intake] report insert failed', insertError.code)
+    return errorResponse(502, 'DATABASE_FAILED', 'No se pudo registrar el reporte')
   }
 
   const ticketCode =

@@ -95,7 +95,8 @@ export default function ReportForm() {
     const target =
       fieldRefs.current[firstField] ??
       (firstField === 'location' ? fieldRefs.current.photo : null)
-    target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    target?.querySelector<HTMLElement>('input, select, button, textarea')?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'center' })
   }
 
   const handleStartFlow = async () => {
@@ -167,6 +168,7 @@ export default function ReportForm() {
             <h2 className="font-display text-2xl font-black tracking-tight text-slate-950 sm:text-3xl md:text-4xl">
               Reporta un problema
             </h2>
+            <p className="mt-2 text-slate-600">Indica qué pasó, añade una foto y comparte la ubicación del problema. Al enviarlo, guarda el código de tu reporte.</p>
           </div>
 
           <form
@@ -250,6 +252,7 @@ export default function ReportForm() {
                     pattern="[0-9]*"
                     autoComplete="off"
                     aria-invalid={Boolean(fieldErrors.registerNumber)}
+                    aria-describedby={fieldErrors.registerNumber ? 'report-register-error' : undefined}
                     className={`min-h-[48px] w-full rounded-xl px-4 py-3 font-mono text-base text-slate-900 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 md:text-sm ${
                       fieldErrors.registerNumber
                         ? 'border-2 border-secondary bg-rose-50/70'
@@ -261,7 +264,7 @@ export default function ReportForm() {
                     onChange={(e) => handleRegisterNumberChange(e.target.value)}
                   />
                   {fieldErrors.registerNumber && (
-                    <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-secondary">
+                    <p id="report-register-error" className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-secondary">
                       <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       {fieldErrors.registerNumber}
                     </p>
@@ -511,7 +514,7 @@ export default function ReportForm() {
               >
                 <div className="flex items-center justify-center gap-2 text-sm font-bold text-emerald-800">
                   <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
-                  <span>¡Gracias! Tu reporte ya llegó al equipo responsable.</span>
+                  <span>Reporte registrado correctamente.</span>
                 </div>
                 {submittedTicketCode && (
                   <p className="mt-2.5 inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700">

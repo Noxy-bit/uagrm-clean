@@ -9,8 +9,12 @@ import '@fontsource/plus-jakarta-sans/600.css'
 import '@fontsource/plus-jakarta-sans/700.css'
 import './globals.css'
 import { Toaster } from 'react-hot-toast'
+import Script from 'next/script'
 
 export const metadata: Metadata = {
+  manifest: '/manifest.webmanifest',
+  appleWebApp: { capable: true, title: 'EcoUAGRM' },
+  icons: { apple: '/pwa-any-192.png' },
   title: 'Campus Limpio UAGRM · Piloto FICCT',
   description:
     'Reporta en menos de un minuto problemas de limpieza, baños, iluminación o mobiliario en la Ciudad Universitaria de la UAGRM. Solo toma una foto.',
@@ -27,6 +31,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
+  themeColor: '#173e85',
   width: 'device-width',
   initialScale: 1
 }
@@ -40,6 +45,7 @@ export default function RootLayout({
     <html lang="es" className="scroll-smooth">
       <body className="bg-surface text-on-surface antialiased selection:bg-primary selection:text-white">
         {children}
+        <Script src="/register-sw.js" strategy="afterInteractive" />
         <Toaster
           position="bottom-center"
           reverseOrder={false}

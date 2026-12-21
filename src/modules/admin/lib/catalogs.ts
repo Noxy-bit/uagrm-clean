@@ -74,3 +74,6 @@ export const canManageAdminUsers = (role: AdminRole): boolean =>
 /** `resolved`/`rejected` require a resolution note from the server side. */
 export const statusRequiresResolutionNote = (status: string): boolean =>
   status === 'resolved' || status === 'rejected'
+
+export const canEditResolutionNote = (role: AdminRole, currentStatus: string): boolean =>
+  !statusRequiresResolutionNote(currentStatus) || canResolveReports(role)

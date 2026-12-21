@@ -1,5 +1,54 @@
 # PR Checklist — Auditoría quirúrgica Fase 2/3
 
+## Migración de endurecimiento de RLS
+
+En un entorno nuevo, ejecute `supabase/schema.sql` y luego
+`supabase/migrations/202612210001_rls_hardening.sql`. En un entorno con el
+esquema base, ejecute solo la migración antes de desplegar la nueva API (el
+PATCH administrativo depende de `reports.revision`). Si se vuelve a ejecutar
+el esquema base, vuelva a ejecutar también la migración.
+
+Si `SUPABASE_REPORTS_TABLE` apunta a una tabla distinta de `reports`, la
+migración base no la modifica. Después de la migración y antes de desplegar
+la API, sustituya `public.mi_tabla_reportes` por la tabla real y ejecute:
+
+```sql
+begin;
+alter table public.mi_tabla_reportes
+  add column if not exists revision bigint not null default 0;
+drop trigger if exists reports_increment_revision on public.mi_tabla_reportes;
+create trigger reports_increment_revision before update on public.mi_tabla_reportes
+  for each row execute function public.reports_increment_revision();
+commit;
+```
+
+El valor inicial es `0` y el trigger incrementa la revisión en cada actualización.
+Estos pasos solo configuran el control de concurrencia; los permisos y las
+políticas RLS de la tabla personalizada deben configurarse por separado.
+
+- `anon` solo puede consultar la columna `reports.id` para el sondeo de salud,
+  que siempre obtiene cero filas. El formulario público escribe mediante la API,
+  no directamente en Supabase.
+- Los usuarios autenticados solo pueden leer el catálogo de facultades de
+  forma directa. La API administrativa valida la sesión con Supabase Auth y
+  determina rol y alcance por una fila activa de `admin_users`, no por metadatos
+  que el cliente pueda escribir. El bucket de evidencias permanece privado;
+  la API solo firma enlaces de 60 segundos dentro del alcance autorizado.
+- Una autoridad o superadministrador puede cerrar un reporte con nota. Los
+  operadores pueden reabrir para revisión según el flujo vigente, pero no
+  pueden alterar la nota mientras el reporte esté cerrado. Un cambio de
+  revisión entre lectura y escritura devuelve `409`.
+- La restricción de notas no modifica datos históricos. Antes de validarla
+  sobre filas antiguas, revise los tickets cerrados sin nota y corrija con
+  evidencia, sin inventar notas retroactivas.
+
+Prueba SQL reproducible: `psql -X -f supabase/tests/rls-hardening.sql`
+exclusivamente contra una base PostgreSQL local vacía y descartable. El
+script simula roles y tablas básicas de Supabase; no verifica PostgREST,
+OAuth ni la emisión real de URLs firmadas.
+
+## Auditoría original
+
 **Rama:** `feat/mejoras-uagrm`  
 **Fecha:** 2026-12-16  
 **Alcance:** seguridad, coherencia Fase 2/Fase 3 y QA ligero. Sin rediseño de UI ni features nuevas.

@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ImageOff, X } from 'lucide-react'
 import {
+  canEditResolutionNote,
   canResolveReports,
   STATUS_TRANSITIONS,
   statusLabel,
@@ -66,6 +67,7 @@ export function ReportDetail({
   const [success, setSuccess] = useState<string | null>(null)
 
   const canResolve = canResolveReports(admin.role)
+  const canEditNote = canEditResolutionNote(admin.role, report.status)
   const global = hasGlobalScope(admin)
 
   useEffect(() => {
@@ -129,7 +131,7 @@ export function ReportDetail({
     }
 
     const cleanNote = note.trim()
-    if (cleanNote !== (report.resolution_note ?? '').trim()) {
+    if (canEditNote && cleanNote !== (report.resolution_note ?? '').trim()) {
       payload.resolution_note = cleanNote === '' ? null : cleanNote
     }
 
@@ -411,6 +413,7 @@ export function ReportDetail({
                   </span>
                   <textarea
                     value={note}
+                    readOnly={!canEditNote}
                     onChange={(event) => setNote(event.target.value)}
                     rows={3}
                     maxLength={1000}
@@ -421,7 +424,7 @@ export function ReportDetail({
               </div>
               {!canResolve && (
                 <p className="mt-2 text-xs text-on-surface-variant">
-                  Tu rol puede clasificar y mover a revisión, pero solo una autoridad o superadministrador puede resolver o rechazar.
+                  Tu rol puede clasificar y mover a revisión. Solo una autoridad o superadministrador puede cerrar un reporte o editar su nota mientras esté cerrado.
                 </p>
               )}
             </div>

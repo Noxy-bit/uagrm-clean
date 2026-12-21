@@ -2,12 +2,14 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import {
+  canEditResolutionNote,
   canManageAdminUsers,
   canResolveReports,
   statusRequiresResolutionNote
 } from '../src/modules/admin/lib/catalogs'
 import {
   hasRequiredResolutionNote,
+  isTransitionAllowed,
   normalizeZone
 } from '../src/modules/admin/lib/validation'
 import {
@@ -39,7 +41,7 @@ test('resolution permission matrix excludes operador', () => {
   assert.equal(statusRequiresResolutionNote('in_review'), false)
 })
 
-test('faculty visibility scope matrix matches the RLS contract', () => {
+test('faculty visibility scope matrix matches the admin API contract', () => {
   assert.equal(hasGlobalScope(superadmin), true)
   assert.equal(hasGlobalScope(globalAutoridad), true)
   assert.equal(hasGlobalScope(globalOperador), true)
@@ -86,6 +88,17 @@ test('closed reports must always retain a non-empty resolution note', () => {
   assert.equal(hasRequiredResolutionNote('rejected', null), false)
   assert.equal(hasRequiredResolutionNote('in_review', null), true)
   assert.equal(hasRequiredResolutionNote('pending', null), true)
+})
+
+test('operators may reopen tickets for review but may not edit a closed ticket note', () => {
+  assert.equal(isTransitionAllowed('resolved', 'in_review'), true)
+  assert.equal(isTransitionAllowed('resolved', 'rejected'), false)
+  assert.equal(isTransitionAllowed('rejected', 'pending'), false)
+  assert.equal(canEditResolutionNote('operador', 'in_review'), true)
+  assert.equal(canEditResolutionNote('operador', 'resolved'), false)
+  assert.equal(canEditResolutionNote('operador', 'rejected'), false)
+  assert.equal(canEditResolutionNote('autoridad', 'resolved'), true)
+  assert.equal(canEditResolutionNote('superadmin', 'rejected'), true)
 })
 
 test('zone normalization preserves valid labels and permits clearing the optional zone', () => {

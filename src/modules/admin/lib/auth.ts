@@ -8,7 +8,7 @@
 
 import { redirect } from 'next/navigation'
 import { getSupabaseAdmin } from '@/modules/report/lib/supabaseAdmin'
-import type { AdminRole } from './catalogs'
+import { ALLOWED_ADMIN_ROLES, type AdminRole } from './catalogs'
 import { createSupabaseServerClient } from './supabaseServer'
 
 if (typeof window !== 'undefined') {
@@ -72,7 +72,7 @@ export async function getAdminSession(): Promise<AdminSessionResult> {
     return { ok: false, status: 503, reason: 'lookup_failed' }
   }
 
-  if (!data) {
+  if (!data || !ALLOWED_ADMIN_ROLES.has(data.role)) {
     return { ok: false, status: 403, reason: 'unauthorized' }
   }
 

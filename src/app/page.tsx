@@ -16,8 +16,11 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen bg-mesh">
+      <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:p-4 focus:font-bold focus:text-primary">
+        Saltar al contenido
+      </a>
       <Navbar />
-      <main className="relative overflow-x-clip">
+      <main id="contenido" tabIndex={-1} className="relative overflow-x-clip">
         <Hero campusPhotoSrc={campusPhotoSrc} />
         <ReportForm />
         <CampusStatusSection stats={stats} />

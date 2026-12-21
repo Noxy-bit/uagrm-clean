@@ -1,0 +1,13 @@
+import PolicyPage from '@/app/components/layout/PolicyPage'
+
+export const metadata = { title: 'Eliminar cuenta o datos · EcoUAGRM' }
+
+export default function Page() {
+  return (
+    <PolicyPage title="Eliminar cuenta o datos">
+      <p>Los reportes públicos no crean una cuenta. Puedes solicitar la revisión o eliminación de un reporte y de su evidencia, o de tu acceso administrativo a Campus Limpio UAGRM.</p>
+      <p>Usa el <a className="underline" href="https://www.uagrm.edu.bo/contacto">directorio oficial de contacto de la UAGRM</a> para pedir que deriven tu solicitud al equipo de Campus Limpio del piloto FICCT. Indica si se refiere a un reporte o a una cuenta. Usa el código del ticket si lo tienes; si se trata de una cuenta administrativa, escribe desde el correo registrado.</p>
+      <p>No publiques los datos en un repositorio o red social y no envíes contraseñas. El equipo puede pedir verificación de identidad antes de atender la solicitud. Esta página no envía ni ejecuta un borrado automático. Eliminar el acceso a Campus Limpio no elimina tu cuenta de Google.</p>
+    </PolicyPage>
+  )
+}

@@ -37,6 +37,12 @@ export default function Footer() {
           </div>
         </div>
 
+        <nav aria-label="Políticas" className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <Link href="/privacidad" className="underline hover:text-white">Privacidad</Link>
+          <Link href="/eliminar-cuenta" className="underline hover:text-white">Eliminar cuenta o datos</Link>
+          <Link href="/terminos" className="underline hover:text-white">Términos de uso</Link>
+        </nav>
+
         <div className="mt-8 flex flex-col items-start gap-4 border-t border-white/10 pt-8 sm:flex-row sm:items-center">
           <div className="shrink-0 rounded-2xl border border-white/15 bg-white/[0.06] p-2 ring-1 ring-white/10">
             <Image

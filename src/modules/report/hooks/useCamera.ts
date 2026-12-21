@@ -38,18 +38,10 @@ export const useCamera = () => {
     }
   }, [])
 
-  const takePhoto = useCallback(async () => {
-    if (!videoRef.current || !canvasRef.current) {
-      throw new Error('Video o canvas no disponibles')
-    }
-
-    if (!isCameraReady) {
-      throw new Error('La cámara todavía no está lista')
-    }
-
+  const preparePhoto = useCallback(async (load: () => Blob | Promise<Blob>) => {
     setIsCompressing(true)
     try {
-      const raw = await capturePhoto(videoRef.current, canvasRef.current)
+      const raw = await load()
       const compressed = await compressImage(raw)
 
       setPhoto(compressed.file)
@@ -71,7 +63,16 @@ export const useCamera = () => {
     } finally {
       setIsCompressing(false)
     }
-  }, [isCameraReady])
+  }, [])
+
+  const takePhoto = useCallback(async () => {
+    const video = videoRef.current
+    const canvas = canvasRef.current
+    if (!video || !canvas || !isCameraReady) throw new Error('La cámara todavía no está lista')
+    return preparePhoto(() => capturePhoto(video, canvas))
+  }, [isCameraReady, preparePhoto])
+
+  const selectPhoto = useCallback((file: File) => preparePhoto(() => file), [preparePhoto])
 
   const stopCameraStream = useCallback(() => {
     stopCamera(streamRef.current)
@@ -97,6 +98,7 @@ export const useCamera = () => {
     canvasRef,
     startCamera,
     takePhoto,
+    selectPhoto,
     stopCameraStream,
     resetPhoto,
     isCameraReady,

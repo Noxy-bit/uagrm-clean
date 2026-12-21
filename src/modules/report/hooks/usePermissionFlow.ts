@@ -22,6 +22,7 @@ export const usePermissionFlow = () => {
     canvasRef,
     startCamera,
     takePhoto,
+    selectPhoto,
     stopCameraStream,
     resetPhoto,
     isCompressing
@@ -171,6 +172,7 @@ export const usePermissionFlow = () => {
     // Acciones
     startFlow,
     capturePhoto,
+    selectPhoto,
     closeModal,
     reset,
     stopCamera: stopCameraStream

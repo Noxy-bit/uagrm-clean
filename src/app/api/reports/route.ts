@@ -7,6 +7,7 @@
 // saved. Creating the table, bucket and RLS policies is Fase 1 work.
 
 import { NextResponse } from 'next/server'
+import { createSupabaseServerClient } from '@/modules/admin/lib/supabaseServer'
 
 import {
   DESCRIPTION_MAX_LENGTH,
@@ -152,6 +153,16 @@ export async function POST(request: Request) {
   }
 
   const reportId = globalThis.crypto.randomUUID()
+  let studentAccountId: string | undefined
+  if (userType === 'student' && REPORTS_TABLE === 'reports' && formData.get('linkStudentAccount') === 'true') {
+    const studentClient = await createSupabaseServerClient()
+    const identity = await studentClient?.auth.getUser()
+    if (identity?.data.user?.email_confirmed_at && !identity.error) {
+      studentAccountId = identity.data.user.id
+    } else {
+      return errorResponse(401, 'STUDENT_SESSION_REQUIRED', 'Verifica tu cuenta estudiantil o envía el reporte sin vincular.')
+    }
+  }
   const period = new Date().toISOString().slice(0, 7)
   const extension = extensionFor(photo.type)
   const photoPath = `${period}/${reportId}.${extension}`
@@ -168,6 +179,7 @@ export async function POST(request: Request) {
     .from(REPORTS_TABLE)
     .insert({
       id: reportId,
+      ...(studentAccountId ? { student_account_id: studentAccountId } : {}),
       user_type: userType,
       register_number: registerNumber,
       incident_type: incidentType,

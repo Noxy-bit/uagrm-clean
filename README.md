@@ -1,3 +1,11 @@
+## Recompensas estudiantiles
+
+Aplica `supabase/schema.sql` y las migraciones `202612210001_rls_hardening.sql` y `202612210002_rewards.sql` en ese orden, antes de desplegar. El flujo de recompensas enlaza solo a `public.reports`; una tabla personalizada conserva su flujo sin puntos. Configura el proveedor de correo de Supabase Auth y la plantilla de acceso con `{{ .Token }}` (código de seis dígitos), y revisa los límites de envío del proyecto. La verificación confirma control del correo; no consulta un padrón universitario. Reportar sin cuenta sigue disponible.
+
+La clasificación pública solo devuelve un alias aleatorio y puntos ganados. Los superadministradores tienen alcance global y administran premios y canjes con `GET/POST /api/admin/rewards`. Para comprobar la contabilidad y RLS ejecuta `supabase/rewards.test.sql` únicamente en una base local desechable con el esquema y ambas migraciones aplicados.
+
+Al editar un premio existente, envía en `expectedStock` el stock leído del catálogo y en `stock` el nuevo valor. Si cambiaron las existencias, la API responde `409` y es necesario volver a leer el catálogo.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

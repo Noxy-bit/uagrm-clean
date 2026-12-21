@@ -256,11 +256,15 @@ export async function PATCH(
     )
   }
 
-  const { data: updatedRow, error: updateError } = await supabase
+  const { data: updatedRow, error: updateError } = await (
+    REPORTS_TABLE === 'reports' && existing.status !== 'resolved' && update.status === 'resolved'
+    ? supabase.rpc('reward_update_report', { p_id: id, p_revision: existing.revision, p_admin: admin.id, p_patch: update })
+    : supabase
     .from(REPORTS_TABLE)
     .update(update)
     .eq('id', id)
     .eq('revision', existing.revision)
+  )
     .select(REPORT_SELECT_COLUMNS)
     .maybeSingle()
 

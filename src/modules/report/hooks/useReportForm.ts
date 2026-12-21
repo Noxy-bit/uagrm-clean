@@ -64,7 +64,7 @@ export const useReportForm = () => {
    * Validates and submits in one place, using the same validator the API route
    * runs. There is no longer a second, unreachable `validateForm` duplicate.
    */
-  const submitReport = async (photo: File | null): Promise<SubmitReportResult> => {
+  const submitReport = async (photo: File | null, linkStudentAccount: boolean): Promise<SubmitReportResult> => {
     const validation = validateReportInput({
       userType: formData.userType,
       registerNumber: formData.registerNumber,
@@ -86,6 +86,7 @@ export const useReportForm = () => {
       const response = await sendReport(
         {
           userType: formData.userType,
+          linkStudentAccount,
           registerNumber: formData.registerNumber.trim(),
           incidentType: formData.incidentType,
           description: formData.description.trim(),

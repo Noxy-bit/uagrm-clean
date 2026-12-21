@@ -56,6 +56,7 @@ const ERROR_ORDER: readonly ReportField[] = [
 ]
 
 export default function ReportForm() {
+  const [linkStudentAccount, setLinkStudentAccount] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<ReportFieldErrors>(EMPTY_FIELD_ERRORS)
   const fieldRefs = useRef<Partial<Record<ReportField, HTMLElement | null>>>({})
 
@@ -130,7 +131,7 @@ export default function ReportForm() {
     e.preventDefault()
     if (isSubmitting) return
 
-    const result = await submitReport(photo)
+    const result = await submitReport(photo, formData.userType === 'student' && linkStudentAccount)
 
     if (result.success) {
       toast.success(
@@ -481,6 +482,13 @@ export default function ReportForm() {
               />
             </div>
 
+            {formData.userType === 'student' && <div className="space-y-2">
+              <label className="flex gap-2">
+                <input type="checkbox" checked={linkStudentAccount} onChange={e => setLinkStudentAccount(e.target.checked)} />
+                Vincular este reporte a mi cuenta estudiantil para optar a puntos.
+              </label>
+              <a className="underline" href="/recompensas" target="_blank" rel="noopener noreferrer">Verificar cuenta o ver recompensas (nueva pestaña)</a>
+            </div>}
             {/* Botón enviar */}
             <button
               type="submit"
